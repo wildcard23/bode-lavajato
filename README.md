@@ -54,7 +54,11 @@ DATABASE_URL=postgresql://usuario:senha@host:5432/lavajato
 
 Depois execute `python manage.py migrate`. Sem `DATABASE_URL`, o projeto usa SQLite. Faça backup e teste a migração de dados antes de trocar o banco em produção.
 
-## 5. WhatsApp Business Cloud API
+## 5. Publicação em VPS com Docker
+
+Há uma configuração de produção com Docker Compose, PostgreSQL, Caddy/HTTPS automático, SMTP e scripts de backup/restore. Consulte [`deploy/README.md`](deploy/README.md) antes de publicar; ela requer domínio apontado para a VPS, portas 80/443 abertas e configurações próprias de produção.
+
+## 6. WhatsApp Business Cloud API
 
 1. Configure uma aplicação Meta com WhatsApp Business Cloud API e obtenha o token de acesso, o ID do número e o segredo do aplicativo.
 2. Preencha `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET` e `WHATSAPP_VERIFY_TOKEN` no ambiente. Use o token de verificação que você mesmo gerou; nunca o compartilhe.
@@ -68,7 +72,7 @@ A página pública também tem um chat do site: as mensagens entram na mesma cai
 
 A API de envio precisa de credenciais reais e permissões aprovadas pela Meta; o projeto não inclui tokens de demonstração. Verifique a versão Graph API suportada pela sua conta e ajuste `WHATSAPP_API_VERSION` quando necessário.
 
-## 6. Verificações
+## 7. Verificações
 
 ```powershell
 python manage.py check
