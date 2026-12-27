@@ -258,6 +258,35 @@ class WhatsAppConversationTests(TestCase):
 
 
 class SiteChatTests(TestCase):
+    def test_staff_inbox_lists_site_and_whatsapp_conversations_together(self):
+        site_conversation = Conversa.objects.create(
+            canal=Conversa.Canal.SITE,
+            nome_site="Visitante do site",
+        )
+        whatsapp_conversation = Conversa.objects.create(
+            telefone="+5511999991234",
+            canal=Conversa.Canal.WHATSAPP,
+        )
+        Mensagem.objects.create(
+            conversa=site_conversation,
+            direcao=Mensagem.Direcao.ENTRADA,
+            conteudo="Quero agendar pelo site",
+        )
+        Mensagem.objects.create(
+            conversa=whatsapp_conversation,
+            direcao=Mensagem.Direcao.ENTRADA,
+            conteudo="Quero agendar pelo WhatsApp",
+        )
+        staff = get_user_model().objects.create_user(username="unified-inbox-staff", is_staff=True)
+        self.client.force_login(staff)
+
+        response = self.client.get(reverse("whatsapp-inbox"))
+
+        self.assertContains(response, "Visitante do site")
+        self.assertContains(response, "Quero agendar pelo site")
+        self.assertContains(response, "+5511999991234")
+        self.assertContains(response, "WhatsApp · Bot")
+
     def test_site_messages_enter_the_shared_staff_inbox_and_stay_in_the_visitor_session(self):
         visitor = Client()
         response = visitor.post(

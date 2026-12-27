@@ -9,11 +9,44 @@ Esta configuração executa Django/Gunicorn, PostgreSQL e Caddy. Caddy solicita 
 - Docker e `docker compose` instalados e atualizados.
 - Uma senha SMTP de aplicação, se o serviço de email exigir; credenciais da Meta só são necessárias para WhatsApp.
 
-## Configurar
+## Preparar a VPS Ubuntu 24.04
 
-Na VPS, clone o repositório, entre na pasta do projeto e crie o arquivo de ambiente privado:
+Instale Docker Engine e o plugin oficial do Compose usando o repositório oficial do Docker:
 
 ```sh
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo docker run hello-world
+```
+
+Execute os comandos de deploy como `root` ou com um usuário autorizado a executar Docker; pertencer ao grupo `docker` equivale, na prática, a ter privilégios de root. Libere TCP 80 e 443 no firewall da VPS e no painel do provedor. Se o UFW estiver ativo:
+
+```sh
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+```
+
+### Se a VPS estiver no Azure
+
+No portal Azure, abra **Virtual machines → sua VM → Overview** e copie o valor de **Public IP address**. Se não houver IP público associado, crie/associe um recurso Public IP antes de continuar. Prefira um IP estático para que o DNS não pare de apontar após uma mudança da VM.
+
+Em **Networking → Network settings**, crie regras de entrada para TCP 80 e TCP 443 (origem `Any`, destino `Any` ou a VM). UDP 443 é opcional para HTTP/3. Mantenha SSH (TCP 22) restrito ao seu IP de administração; não abra SSH para `Any`. Se o UFW estiver ativo dentro do Ubuntu, libere também as portas conforme os comandos acima.
+
+No painel onde o domínio é gerenciado, crie um registro A para `lavajatodobodinho.com` apontando para o **Public IP address** da VM. Crie AAAA apenas se houver IPv6 público funcional e as portas estiverem liberadas nele. O domínio precisa resolver para a VPS antes de subir o Caddy; sem isso a emissão automática do certificado HTTPS falha.
+
+## Configurar
+
+Na VPS, clone o repositório atualizado, entre na pasta do projeto e crie o arquivo de ambiente privado:
+
+```sh
+git clone https://github.com/wildcard23/bode-lavajato.git
+cd bode-lavajato
 cp .env.production.example .env.production
 python3 -c 'import secrets; print(secrets.token_urlsafe(64))'
 python3 -c 'import secrets; print(secrets.token_hex(32))'
