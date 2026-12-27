@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}WhatsApp | Lava-Jato de Bodinho{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">ATENDIMENTO</span><h1>Conversas</h1><p>WhatsApp e chat do site na mesma caixa da equipe.</p></div></div>
+<div class="inbox-layout">
+  <aside class="conversation-list panel-card">
+    <div class="panel-heading"><h2>Conversas</h2></div>
+    {% for conversation in conversas %}<a class="conversation-item {% if selecionada.pk == conversation.pk %}selected{% endif %}" href="{% url 'whatsapp-inbox-detail' conversation.pk %}"><span class="conversation-avatar">◉</span><span><strong>{{ conversation.cliente.nome|default:conversation.nome_site|default:conversation.telefone|default:"Visitante do site" }}</strong><small>{{ conversation.mensagens.last.conteudo|default:"Sem mensagens"|truncatechars:48 }}</small></span><span class="bot-state {% if conversation.canal == 'site' %}bot-off{% elif conversation.bot_ativo %}bot-on{% else %}bot-off{% endif %}">{% if conversation.canal == "site" %}Site{% elif conversation.bot_ativo %}Bot{% else %}Equipe{% endif %}</span></a>
+    {% empty %}<div class="empty-state"><strong>Nenhuma conversa ainda.</strong><p>As mensagens recebidas serão exibidas aqui.</p></div>{% endfor %}
+  </aside>
+  <section class="chat-panel panel-card">
+    {% if selecionada %}
+    <header class="chat-header"><span class="conversation-avatar">◉</span><div><strong>{{ selecionada.cliente.nome|default:selecionada.nome_site|default:selecionada.telefone|default:"Visitante do site" }}</strong><small>{% if selecionada.canal == "site" %}Chat do site · respostas aparecem no site{% else %}{{ selecionada.telefone }} · {% if selecionada.bot_ativo %}Bot ativo{% else %}Atendimento humano{% endif %}{% endif %}</small></div>
+      {% if selecionada.canal == "whatsapp" and not selecionada.bot_ativo %}<form method="post" action="{% url 'whatsapp-resume' selecionada.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Retomar bot</button></form>{% endif %}
+    </header>
+    <div class="message-list" id="message-list">{% for message in selecionada.mensagens.all %}<div class="message-row {% if message.direcao == 'saida' %}outgoing{% endif %}"><div class="message-bubble"><span class="message-direction">{% if message.direcao == "entrada" %}Cliente{% elif message.direcao == "saida" %}{% if selecionada.canal == "site" %}Equipe{% else %}Lava-Jato{% endif %}{% else %}Nota{% endif %}{% if message.entrega == "falhou" %} · falha no envio{% endif %}</span>{{ message.conteudo|linebreaksbr }}<small>{{ message.criada_em|date:"d/m H:i" }}</small></div></div>{% endfor %}</div>
+    <form class="reply-form" method="post" action="{% url 'whatsapp-reply' selecionada.pk %}">{% csrf_token %}<textarea class="form-control" name="conteudo" rows="2" maxlength="4096" required placeholder="{% if selecionada.canal == 'site' %}Escreva a resposta para o chat do site…{% else %}Escreva sua resposta…{% endif %}"></textarea><button class="btn btn-accent" type="submit">{% if selecionada.canal == "site" %}Responder no site{% else %}Enviar pelo WhatsApp{% endif %} <span aria-hidden="true">→</span></button></form>
+    {% else %}<div class="empty-state"><span>◉</span><strong>Selecione uma conversa</strong><p>Escolha um cliente para ver as mensagens.</p></div>{% endif %}
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script>const messages = document.getElementById("message-list"); if (messages) messages.scrollTop = messages.scrollHeight;</script>{% endblock %}

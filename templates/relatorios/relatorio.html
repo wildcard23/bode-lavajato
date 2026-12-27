@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Faturamento | Lava-Jato de Bodinho{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">RESULTADOS</span><h1>Faturamento e relatórios</h1><p>Resumo dos serviços concluídos e faturamento registrado.</p></div></div>
+<section class="panel-card pix-key-settings">
+  <div class="panel-heading"><div><span class="eyebrow">PAGAMENTO PIX</span><h2>Chave Pix do estabelecimento</h2></div></div>
+  <form method="post" action="{% url 'save-pix-key' %}" class="pix-key-form">
+    {% csrf_token %}
+    <label class="form-label" for="{{ pix_form.chave_pix.id_for_label }}">{{ pix_form.chave_pix.label }}</label>
+    {{ pix_form.chave_pix }}
+    {{ pix_form.chave_pix.errors }}
+    <small class="form-text">Clientes que escolherem Pix verão esta chave e o valor do sinal (50%) na confirmação. A equipe confirma o recebimento manualmente na agenda. Deixe vazio e salve para remover a chave.</small>
+    <button class="btn btn-accent mt-3" type="submit">Salvar chave Pix</button>
+  </form>
+</section>
+<div class="stat-grid report-stats">
+  <article class="stat-card"><span class="stat-label">ATENDIMENTOS CONCLUÍDOS</span><strong>{{ concluidos }}</strong><span class="stat-note">histórico completo</span><span class="stat-icon">✦</span></article>
+  <article class="stat-card revenue-card"><span class="stat-label">FATURAMENTO REGISTRADO</span><strong>R$ {{ faturamento_total|floatformat:2 }}</strong><span class="stat-note">com base no preço registrado na reserva</span><span class="stat-icon">↗</span></article>
+</div>
+<div class="dashboard-columns report-columns">
+  <section class="panel-card">
+    <div class="panel-heading"><div><span class="eyebrow">DESEMPENHO</span><h2>Serviços realizados por tipo</h2></div></div>
+    <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>SERVIÇO</th><th>QUANTIDADE</th><th>FATURAMENTO</th></tr></thead><tbody>
+      {% for row in resumo_servicos %}<tr><td><strong>{{ row.servico__nome }}</strong></td><td>{{ row.quantidade }}</td><td><strong>R$ {{ row.faturamento|floatformat:2 }}</strong></td></tr>
+      {% empty %}<tr><td colspan="3"><div class="empty-state"><strong>Ainda não há serviços concluídos.</strong><p>Os resultados aparecerão conforme a equipe concluir os atendimentos.</p></div></td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section class="panel-card">
+    <div class="panel-heading"><div><span class="eyebrow">HISTÓRICO</span><h2>Últimos atendimentos</h2></div></div>
+    <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>DATA</th><th>CLIENTE</th><th>SERVIÇO</th><th>VALOR</th><th>SINAL</th></tr></thead><tbody>
+      {% for appointment in historico %}<tr><td>{{ appointment.inicio|date:"d/m/Y" }}</td><td><strong>{{ appointment.cliente.nome }}</strong></td><td>{{ appointment.servico.nome }}</td><td>R$ {{ appointment.preco_cobrado|floatformat:2 }}</td><td><strong>R$ {{ appointment.sinal_valor|floatformat:2 }}</strong><small>{{ appointment.sinal_recebido|yesno:"Recebido,Pendente" }}</small></td></tr>
+      {% empty %}<tr><td colspan="5" class="empty-state">Nenhum atendimento no histórico.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</div>
+{% endblock %}

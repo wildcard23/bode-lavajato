@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Configurações da equipe | Lava-Jato de Bodinho{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">SUA CONTA</span><h1>Configurações</h1><p>Conta, WhatsApp público e sessão da equipe.</p></div></div>
+<section class="panel-card account-card">
+  <div class="panel-heading"><div><span class="eyebrow">PERFIL DA EQUIPE</span><h2>Conta conectada</h2></div><span class="status-badge status-confirmado">Ativa</span></div>
+  <div class="account-details">
+    <div><small>USUÁRIO</small><strong>{{ user.get_username }}</strong></div>
+    <div><small>NOME</small><strong>{{ user.get_full_name|default:"Não informado" }}</strong></div>
+    <div><small>FUNÇÃO</small><strong>{{ perfil.cargo|default:"Equipe" }}</strong></div>
+    <div><small>EMAIL</small><strong>{{ user.email|default:"Não informado" }}</strong></div>
+  </div>
+  <div class="account-logout">
+    <div><strong>Encerrar sessão</strong><p>Saia da sua conta ao terminar de usar o painel.</p></div>
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button class="btn btn-danger" type="submit">Sair da conta da equipe</button>
+    </form>
+  </div>
+</section>
+<section class="panel-card account-card whatsapp-settings-card" aria-labelledby="whatsapp-settings-title">
+  <div class="panel-heading">
+    <div><span class="eyebrow">CHAT DO SITE</span><h2 id="whatsapp-settings-title">Número público do WhatsApp</h2></div>
+    {% if whatsapp_number_configured %}<span class="status-badge status-concluido">Configurado</span>{% else %}<span class="status-badge status-pendente">Pendente</span>{% endif %}
+  </div>
+  <form method="post" class="whatsapp-settings-form">
+    {% csrf_token %}
+    <label class="form-label" for="{{ whatsapp_form.numero.id_for_label }}">{{ whatsapp_form.numero.label }}</label>
+    {{ whatsapp_form.numero }}
+    {{ whatsapp_form.numero.errors }}
+    <small class="form-text">{{ whatsapp_form.numero.help_text }} Depois de salvar, clientes poderão continuar a conversa no WhatsApp.</small>
+    <button class="btn btn-accent mt-3" type="submit">Salvar número</button>
+  </form>
+</section>
+<section class="panel-card account-card payment-settings-card" aria-labelledby="payment-settings-title">
+  <div class="panel-heading">
+    <div><span class="eyebrow">COBRANÇAS</span><h2 id="payment-settings-title">Pagamento online</h2></div>
+    <span class="status-badge status-pendente">NuPay pendente</span>
+  </div>
+  <div class="payment-setup">
+    <p>A integração ainda não está ativa. Nenhum pagamento online é cobrado pelo site.</p>
+    <div class="payment-setup-note">
+      <strong>Configuração futura</strong>
+      <span>Quando tiver a documentação técnica do NuPay, configure as credenciais no servidor. Não coloque chaves secretas neste painel.</span>
+    </div>
+    <p class="payment-setup-balance">Regra definida: 50% de sinal online e os outros 50% pagos presencialmente após o serviço.</p>
+  </div>
+</section>
+{% endblock %}

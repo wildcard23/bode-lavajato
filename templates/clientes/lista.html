@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Clientes | Lava-Jato de Bodinho{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">RELACIONAMENTO</span><h1>Clientes</h1><p>Consulte contatos e histórico de atendimento.</p></div></div>
+<section class="panel-card">
+  <form method="get" class="client-search">
+    <label class="visually-hidden" for="client-query">Buscar clientes</label>
+    <input class="form-control" id="client-query" name="q" value="{{ consulta }}" type="search" maxlength="100" placeholder="Buscar por nome, telefone ou email">
+    <button class="btn btn-accent" type="submit">Buscar</button>
+    {% if consulta %}<a class="btn btn-outline-primary" href="{% url 'client-list' %}">Limpar</a>{% endif %}
+  </form>
+  <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>NOME</th><th>WHATSAPP</th><th>EMAIL</th><th>AGENDAMENTOS</th><th></th></tr></thead><tbody>
+    {% for cliente in clientes %}<tr><td><strong>{{ cliente.nome }}</strong></td><td>{{ cliente.telefone }}</td><td>{{ cliente.email|default:"—" }}</td><td>{{ cliente.total_agendamentos }}</td><td><a class="text-link" href="{% url 'client-detail' cliente.pk %}">Ver histórico →</a></td></tr>
+    {% empty %}<tr><td colspan="5"><div class="empty-state"><span>♙</span><strong>{% if consulta %}Nenhum cliente encontrado.{% else %}Ainda não há clientes cadastrados.{% endif %}</strong><p>{% if consulta %}Tente buscar por outro nome ou telefone.{% else %}Clientes de reservas e conversas aparecerão aqui.{% endif %}</p></div></td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

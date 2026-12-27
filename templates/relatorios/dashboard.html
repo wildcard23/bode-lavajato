@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Painel de gestão | Lava-Jato de Bodinho{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">VISÃO GERAL</span><h1>Bom trabalho, {{ user.first_name|default:user.username }}.</h1><p>Resumo da operação para hoje, {% now "j \\d\\e F \\d\\e Y" %}.</p></div><a class="btn btn-accent" href="{% url 'booking' %}" target="_blank" rel="noreferrer">Nova reserva <span aria-hidden="true">↗</span></a></div>
+<div class="stat-grid">
+  <article class="stat-card"><span class="stat-label">CLIENTES</span><strong>{{ clientes_total }}</strong><span class="stat-note">cadastrados</span><span class="stat-icon">♙</span></article>
+  <article class="stat-card"><span class="stat-label">AGENDAMENTOS HOJE</span><strong>{{ agendamentos_hoje }}</strong><span class="stat-note">na agenda</span><span class="stat-icon">▦</span></article>
+  <a class="stat-card pending-stat" href="{% url 'pending-orders' %}"><span class="stat-label">PEDIDOS PENDENTES</span><strong>{{ pendentes }}</strong><span class="stat-note">ver pedidos para confirmar →</span><span class="stat-icon">◷</span></a>
+  <article class="stat-card"><span class="stat-label">SERVIÇOS REALIZADOS</span><strong>{{ servicos_realizados }}</strong><span class="stat-note">total concluído</span><span class="stat-icon">✦</span></article>
+  <article class="stat-card revenue-card"><span class="stat-label">FATURAMENTO</span><strong>R$ {{ faturamento|floatformat:2 }}</strong><span class="stat-note">serviços concluídos</span><span class="stat-icon">↗</span></article>
+</div>
+<div class="dashboard-columns">
+  <section class="panel-card">
+    <div class="panel-heading"><div><span class="eyebrow">AGENDA</span><h2>Próximos atendimentos</h2></div><a class="text-link" href="{% url 'appointment-list' %}">Ver agenda →</a></div>
+    {% if proximos %}<div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>CLIENTE</th><th>SERVIÇO</th><th>HORÁRIO</th><th>STATUS</th></tr></thead><tbody>
+      {% for appointment in proximos %}<tr><td><strong>{{ appointment.cliente.nome }}</strong><small>{{ appointment.cliente.telefone }}</small></td><td>{{ appointment.servico.nome }}</td><td>{{ appointment.inicio|date:"d/m • H:i" }}</td><td><span class="status-badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="empty-state"><span>◷</span><strong>A agenda está tranquila.</strong><p>Os próximos agendamentos aparecerão aqui.</p></div>{% endif %}
+  </section>
+  <aside class="panel-card quick-panel">
+    <div class="panel-heading"><div><span class="eyebrow">ATALHOS</span><h2>Acesso rápido</h2></div></div>
+    <a class="quick-link" href="{% url 'appointment-list' %}"><span class="quick-icon">▦</span><span><strong>Gerenciar agenda</strong><small>Confirme e acompanhe reservas</small></span><b>→</b></a>
+    <a class="quick-link" href="{% url 'pending-orders' %}"><span class="quick-icon">◷</span><span><strong>Ver pedidos pendentes</strong><small>{{ pendentes }} aguardando confirmação</small></span><b>→</b></a>
+    <a class="quick-link" href="{% url 'whatsapp-inbox' %}"><span class="quick-icon">◉</span><span><strong>Conversas WhatsApp</strong><small>{{ conversas_abertas }} aguardando atendimento</small></span><b>→</b></a>
+    <a class="quick-link" href="/admin/servicos/servico/"><span class="quick-icon">✦</span><span><strong>Editar serviços e preços</strong><small>Atualize seu catálogo</small></span><b>→</b></a>
+    <div class="service-mini"><span class="eyebrow">SERVIÇOS ATIVOS</span>{% for service in servicos %}<div><span>{{ service.nome }}</span><strong>{% if service.preco %}R$ {{ service.preco|floatformat:2 }}{% else %}Definir preço{% endif %}</strong></div>{% empty %}<p class="mb-0 mt-2">Nenhum serviço ativo.</p>{% endfor %}</div>
+  </aside>
+</div>
+{% endblock %}

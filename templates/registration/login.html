@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Entrar no painel | Lava-Jato de Bodinho{% endblock %}
+{% block public_content %}
+<main class="login-wrap">
+  <div class="login-card">
+    <span class="brand-mark login-mark">B</span>
+    <span class="eyebrow">ÁREA DA EQUIPE</span>
+    <h1>Bem-vindo de volta</h1>
+    <p>Acesse o painel de gestão do lava-jato.</p>
+    {% if form.errors %}<div class="alert alert-danger">Usuário ou senha incorretos. Tente novamente.</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3"><label class="form-label" for="id_username">Usuário</label><input class="form-control" type="text" name="username" id="id_username" autocomplete="username" required autofocus></div>
+      <div class="mb-4"><label class="form-label" for="id_password">Senha</label><input class="form-control" type="password" name="password" id="id_password" autocomplete="current-password" required></div>
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button class="btn btn-accent w-100" type="submit">Entrar no painel <span aria-hidden="true">→</span></button>
+    </form>
+  </div>
+</main>
+{% endblock %}

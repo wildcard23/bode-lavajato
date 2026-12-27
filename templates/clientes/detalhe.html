@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ cliente.nome }} | Clientes{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a class="back-link" href="{% url 'client-list' %}">← Voltar aos clientes</a><span class="eyebrow d-block mt-3">FICHA DO CLIENTE</span><h1>{{ cliente.nome }}</h1><p>{{ cliente.telefone }}{% if cliente.email %} · {{ cliente.email }}{% endif %}</p></div></div>
+<section class="panel-card">
+  <div class="panel-heading"><div><span class="eyebrow">HISTÓRICO</span><h2>Agendamentos do cliente</h2></div><span class="status-badge">{{ agendamentos|length }} registros</span></div>
+  <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>DATA E HORA</th><th>SERVIÇO</th><th>VALOR</th><th>STATUS</th></tr></thead><tbody>
+    {% for appointment in agendamentos %}<tr><td><strong>{{ appointment.inicio|date:"d/m/Y" }}</strong><small>{{ appointment.inicio|date:"H:i" }} – {{ appointment.fim|date:"H:i" }}</small></td><td>{{ appointment.servico.nome }}</td><td>R$ {{ appointment.preco_cobrado|floatformat:2 }}</td><td><span class="status-badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span></td></tr>
+    {% empty %}<tr><td colspan="4"><div class="empty-state"><strong>Este cliente ainda não tem agendamentos.</strong><p>O histórico será atualizado quando fizer uma reserva.</p></div></td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

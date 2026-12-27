@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Agendar lavagem | Lava-Jato de Bodinho{% endblock %}
+{% block public_content %}
+<main class="booking-wrap">
+  <div class="booking-heading"><a href="{% url 'home' %}" class="back-link">← Voltar ao início</a><span class="eyebrow d-block mt-4">RESERVA ONLINE</span><h1>Vamos cuidar do seu carro.</h1><p>Preencha os dados e escolha um horário disponível.</p></div>
+  <div class="booking-card">
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <form method="post" id="booking-form">
+      {% csrf_token %}
+      <div class="mb-3"><label class="form-label" for="{{ form.nome.id_for_label }}">{{ form.nome.label }}</label>{{ form.nome }}{{ form.nome.errors }}</div>
+      <div class="mb-3"><label class="form-label" for="{{ form.telefone.id_for_label }}">{{ form.telefone.label }}</label>{{ form.telefone }}<small class="form-text">{{ form.telefone.help_text }}</small>{{ form.telefone.errors }}</div>
+      <div class="mb-3"><label class="form-label" for="{{ form.servico.id_for_label }}">{{ form.servico.label }}</label>{{ form.servico }}{{ form.servico.errors }}</div>
+      <div class="row g-3">
+        <div class="col-sm-6"><label class="form-label" for="{{ form.data.id_for_label }}">{{ form.data.label }}</label>{{ form.data }}{{ form.data.errors }}</div>
+        <div class="col-sm-6"><label class="form-label" for="{{ form.horario.id_for_label }}">{{ form.horario.label }}</label>{{ form.horario }}<small class="form-text" id="slot-hint">Selecione o serviço e a data para consultar.</small>{{ form.horario.errors }}</div>
+      </div>
+      {% if formas_pagamento %}<div class="payment-choice mt-3"><label class="form-label" for="{{ form.forma_pagamento.id_for_label }}">Como prefere pagar?</label>{{ form.forma_pagamento }}{{ form.forma_pagamento.errors }}<small class="form-text">Escolha uma forma como preferência. O pagamento ainda não é cobrado pelo site.</small></div>{% endif %}
+      <button class="btn btn-accent btn-lg w-100 mt-4" type="submit">Confirmar agendamento <span aria-hidden="true">→</span></button>
+      <p class="booking-privacy">Seus dados são usados somente para organizar seu atendimento.</p>
+    </form>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const service = document.getElementById("id_servico");
+  const day = document.getElementById("id_data");
+  const times = document.getElementById("id_horario");
+  const hint = document.getElementById("slot-hint");
+  async function loadTimes() {
+    times.replaceChildren(new Option("Selecione um horário", ""));
+    times.disabled = true;
+    if (!service.value || !day.value) {
+      hint.textContent = "Selecione o serviço e a data para consultar.";
+      return;
+    }
+    hint.textContent = "Consultando horários disponíveis…";
+    try {
+      const response = await fetch(`/api/horarios-disponiveis/?servico=${encodeURIComponent(service.value)}&data=${encodeURIComponent(day.value)}`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Não foi possível consultar os horários.");
+      result.horarios.forEach(value => times.add(new Option(value, value)));
+      times.disabled = false;
+      hint.textContent = result.horarios.length ? "Os horários são atualizados em tempo real." : "Não há horários disponíveis nessa data.";
+    } catch (error) {
+      hint.textContent = error.message;
+    }
+  }
+  service.addEventListener("change", loadTimes);
+  day.addEventListener("change", loadTimes);
+  if (service.value && day.value) loadTimes();
+})();
+</script>
+{% endblock %}

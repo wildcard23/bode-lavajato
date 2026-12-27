@@ -1,0 +1,171 @@
+import logging
+from datetime import datetime, time, timedelta
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import user_passes_test
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_POST
+
+from clientes.models import Cliente
+from servicos.models import Servico
+from chatbot.models import public_whatsapp_phone
+from .availability import available_slots
+from .forms import BookingForm
+from .models import Agendamento, ConfiguracaoPagamento, HorarioFuncionamento
+
+logger = logging.getLogger(__name__)
+
+
+def booking(request):
+    if request.method == "POST":
+        form = BookingForm(request.POST)
+        if form.is_valid():
+            data = form.cleaned_data
+            start = timezone.make_aware(datetime.combine(data["data"], time.fromisoformat(data["horario"])))
+            end = start + timedelta(minutes=data["servico"].duracao_minutos)
+            try:
+                with transaction.atomic():
+                    HorarioFuncionamento.objects.select_for_update().filter(
+                        dia_semana=data["data"].weekday(),
+                        aberto=True,
+                    ).first()
+                    cliente, created = Cliente.objects.get_or_create(
+                        telefone=data["telefone"],
+                        defaults={"nome": data["nome"]},
+                    )
+                    if not created and cliente.nome != data["nome"]:
+                        cliente.nome = data["nome"]
+                        cliente.save(update_fields=["nome", "atualizado_em"])
+                    appointment = Agendamento(
+                        cliente=cliente,
+                        servico=data["servico"],
+                        inicio=start,
+                        fim=end,
+                        preco_cobrado=data["servico"].preco,
+                        forma_pagamento=data["forma_pagamento"],
+                    )
+                    appointment.full_clean()
+                    appointment.save()
+            except ValidationError as error:
+                form.add_error(None, error)
+            except IntegrityError:
+                logger.exception("Falha ao salvar agendamento.")
+                form.add_error(None, "Não foi possível confirmar esse horário. Atualize a página e tente novamente.")
+            else:
+                logger.info("Agendamento %s criado para cliente %s", appointment.pk, cliente.pk)
+                return render(
+                    request,
+                    "agendamentos/confirmacao.html",
+                    {
+                        "agendamento": appointment,
+                        "chave_pix": (
+                            ConfiguracaoPagamento.objects.filter(pk=1).values_list("chave_pix", flat=True).first() or ""
+                            if appointment.forma_pagamento.lower() == "pix"
+                            else ""
+                        ),
+                        "whatsapp_public_phone": public_whatsapp_phone(),
+                        "public_page": True,
+                    },
+                )
+    else:
+        form = BookingForm(request.GET or None)
+    return render(
+        request,
+        "agendamentos/booking.html",
+        {
+            "form": form,
+            "formas_pagamento": settings.PAYMENT_METHODS,
+            "whatsapp_public_phone": public_whatsapp_phone(),
+            "public_page": True,
+        },
+    )
+
+
+@require_GET
+def available_times(request):
+    try:
+        day = datetime.strptime(request.GET.get("data", ""), "%Y-%m-%d").date()
+        service = Servico.objects.get(pk=request.GET.get("servico"), disponivel=True)
+    except (ValueError, TypeError, Servico.DoesNotExist):
+        return JsonResponse({"error": "Informe um serviço e uma data válidos."}, status=400)
+    if day < timezone.localdate():
+        return JsonResponse({"error": "A data precisa ser hoje ou futura."}, status=400)
+    return JsonResponse({"horarios": [slot.strftime("%H:%M") for slot in available_slots(day, service)]})
+
+
+@user_passes_test(lambda user: user.is_staff)
+def appointment_list(request):
+    appointments = Agendamento.objects.select_related("cliente", "servico").order_by("inicio")
+    return render(
+        request,
+        "agendamentos/lista.html",
+        {
+            "agendamentos": appointments,
+            "titulo": "Agendamentos",
+            "descricao": "Consulte e atualize os horários da equipe.",
+            "empty_title": "Nenhum agendamento cadastrado.",
+            "empty_description": "As reservas recebidas aparecerão nesta lista.",
+        },
+    )
+
+
+@user_passes_test(lambda user: user.is_staff)
+def pending_orders(request):
+    orders = Agendamento.objects.filter(status=Agendamento.Status.PENDENTE).select_related(
+        "cliente", "servico"
+    ).order_by("inicio")
+    return render(
+        request,
+        "agendamentos/lista.html",
+        {
+            "agendamentos": orders,
+            "titulo": "Pedidos pendentes",
+            "descricao": "Reservas aguardando confirmação da equipe.",
+            "empty_title": "Nenhum pedido pendente.",
+            "empty_description": "Novas reservas dos clientes aparecerão aqui.",
+        },
+    )
+
+
+@user_passes_test(lambda user: user.is_staff)
+@require_POST
+def update_appointment_status(request, pk):
+    appointment = get_object_or_404(Agendamento, pk=pk)
+    new_status = request.POST.get("status")
+    valid_statuses = {status for status, _label in Agendamento.Status.choices}
+    if new_status not in valid_statuses:
+        messages.error(request, "Status de agendamento inválido.")
+    else:
+        appointment.status = new_status
+        try:
+            appointment.full_clean()
+            appointment.save(update_fields=["status"])
+        except ValidationError as error:
+            messages.error(request, "Não foi possível atualizar: " + "; ".join(error.messages))
+        else:
+            messages.success(request, "Status do agendamento atualizado.")
+    return redirect("appointment-list")
+
+
+@user_passes_test(lambda user: user.is_staff)
+@require_POST
+def update_deposit_status(request, pk):
+    appointment = get_object_or_404(Agendamento, pk=pk)
+    received = request.POST.get("recebido")
+    destination = "pending-orders" if request.POST.get("origem") == "pending-orders" else "appointment-list"
+    if received not in {"sim", "nao"}:
+        messages.error(request, "Status do sinal inválido.")
+    elif received == "sim" and appointment.status == Agendamento.Status.CANCELADO:
+        messages.error(request, "Não é possível registrar sinal recebido em um agendamento cancelado.")
+    elif received == "sim" and appointment.sinal_valor <= 0:
+        messages.error(request, "Configure um preço maior que zero para registrar o recebimento do sinal.")
+    else:
+        appointment.sinal_recebido = received == "sim"
+        appointment.save(update_fields=["sinal_recebido"])
+        messages.success(request, "Recebimento do sinal atualizado.")
+    return redirect(destination)

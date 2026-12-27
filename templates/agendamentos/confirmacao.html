@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Agendamento recebido | Lava-Jato de Bodinho{% endblock %}
+{% block public_content %}
+<main class="confirmation-wrap">
+  <div class="confirmation-card">
+    <div class="success-mark">✓</div><span class="eyebrow">PEDIDO RECEBIDO</span>
+    <h1>Seu horário está reservado!</h1>
+    <p>O pedido ficou pendente de confirmação pela equipe. Guarde o protocolo para consultar seu atendimento.</p>
+    <div class="confirmation-details">
+      <div><small>PROTOCOLO</small><strong>#{{ agendamento.pk }}</strong></div>
+      <div><small>SERVIÇO</small><strong>{{ agendamento.servico.nome }}</strong></div>
+      <div><small>DATA E HORÁRIO</small><strong>{{ agendamento.inicio|date:"d/m/Y, H:i" }}</strong></div>
+      <div><small>FORMA DE PAGAMENTO</small><strong>{{ agendamento.forma_pagamento|default:"A combinar com a equipe" }}</strong></div>
+      <div><small>STATUS</small><strong>{{ agendamento.get_status_display }}</strong></div>
+    </div>
+    {% if agendamento.forma_pagamento %}<p class="payment-confirmation-note">Preferência registrada. Nenhum pagamento foi cobrado pelo site.</p>{% endif %}
+    {% if agendamento.forma_pagamento|lower == "pix" %}
+    <section class="pix-payment-box">
+      {% if agendamento.sinal_valor %}
+        <strong>Sinal do agendamento (50%): R$ {{ agendamento.sinal_valor|floatformat:2 }}</strong>
+      {% else %}
+        <p>O preço deste serviço ainda não foi configurado. Entre em contato com a equipe antes de pagar.</p>
+      {% endif %}
+      {% if chave_pix %}
+        <div><small>CHAVE PIX</small><code>{{ chave_pix }}</code></div>
+        <p>Após fazer o Pix, aguarde a equipe confirmar o recebimento.</p>
+      {% else %}
+        <p>A chave Pix ainda não foi cadastrada. Entre em contato com a equipe para combinar o pagamento.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+    <a class="btn btn-accent w-100 mt-4" href="{% url 'home' %}">Voltar ao início</a>
+  </div>
+</main>
+{% endblock %}
