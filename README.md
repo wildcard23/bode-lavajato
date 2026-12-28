@@ -25,7 +25,7 @@ python manage.py runserver
 
 Abra `http://127.0.0.1:8000/` para a página pública, `/agendar/` para reservar e `/painel/login/` para o painel da equipe. Após entrar com uma conta marcada como staff, a equipe encontra as reservas aguardando confirmação em `/painel/pedidos/` ou no atalho **Pedidos pendentes** do painel; a agenda completa fica em `/painel/agendamentos/`. O catálogo inicial e os horários padrão são criados pela migração. Os três preços iniciais ficam em zero para não inventar valores comerciais: entre em `/admin/`, edite **Serviços** e defina os preços antes de divulgar o catálogo. Ajuste também **Horários de funcionamento** à operação real.
 
-O menu **Clientes** do painel abre `/painel/clientes/`, com busca por nome, telefone ou email e acesso ao histórico de reservas.
+O menu **Clientes** do painel abre `/painel/clientes/`, com busca por nome, telefone ou email e acesso ao histórico de reservas. O horário inicial de funcionamento é de segunda a sábado, das 08:00 às 12:00; domingo fica fechado. Esses horários podem ser alterados em **Horários de funcionamento** no Django Admin.
 
 Em **Configurações** (`/painel/configuracoes/`), a equipe pode conferir a conta conectada e encerrar a sessão. O botão de saída envia POST com proteção CSRF.
 

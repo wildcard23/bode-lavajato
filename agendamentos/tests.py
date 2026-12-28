@@ -12,6 +12,20 @@ from .availability import available_slots
 from .models import Agendamento, ConfiguracaoPagamento, HorarioFuncionamento
 
 
+class BusinessHoursDefaultsTests(TestCase):
+    def test_initial_hours_are_eight_to_noon_monday_through_saturday(self):
+        hours = list(
+            HorarioFuncionamento.objects.order_by("dia_semana").values_list(
+                "abre", "fecha", "aberto"
+            )
+        )
+
+        self.assertEqual(
+            hours,
+            [(time(8), time(12), True)] * 6 + [(time(8), time(12), False)],
+        )
+
+
 class AvailabilityTests(TestCase):
     def setUp(self):
         self.day = timezone.localdate() + timedelta(days=1)
