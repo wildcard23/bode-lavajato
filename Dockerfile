@@ -12,6 +12,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY --chown=app:app . .
 
+RUN mkdir -p /app/staticfiles && chown app:app /app/staticfiles
+
 USER app
 
 RUN python manage.py collectstatic --noinput
