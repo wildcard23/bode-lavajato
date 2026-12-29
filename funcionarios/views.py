@@ -6,7 +6,7 @@ from django.shortcuts import redirect, render
 
 from chatbot.models import ConfiguracaoWhatsApp, public_whatsapp_phone
 from .models import Funcionario
-from .forms import FuncionarioCreationForm, NumeroWhatsAppPublicoForm
+from .forms import FuncionarioCreationForm, NumeroWhatsAppPublicoForm, TeamMemberAccountForm
 
 
 @user_passes_test(lambda user: user.is_staff)
@@ -66,3 +66,21 @@ def team_management(request):
             "can_create": request.user.is_superuser,
         },
     )
+
+
+def team_member_create(request):
+    if request.method == "POST":
+        form = TeamMemberAccountForm(request.POST)
+        if form.is_valid():
+            with transaction.atomic():
+                user = form.save(commit=False)
+                user.is_staff = True
+                user.is_active = True
+                user.save()
+                Funcionario.objects.create(usuario=user)
+            messages.success(request, "Usuário da equipe criado com sucesso.")
+            return redirect("team-management")
+    else:
+        form = TeamMemberAccountForm()
+
+    return render(request, "funcionarios/criar.html", {"form": form, "public_page": True})

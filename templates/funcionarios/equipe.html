@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Funcionários | Lava-Jato de Bodinho{% endblock %}
 {% block content %}
-<div class="page-heading"><div><span class="eyebrow">EQUIPE</span><h1>Funcionários</h1><p>Consulte os acessos e cadastre novos funcionários.</p></div>{% if can_create %}<a class="btn btn-accent" href="#novo-funcionario">Cadastrar funcionário</a>{% endif %}</div>
+<div class="page-heading"><div><span class="eyebrow">EQUIPE</span><h1>Funcionários</h1><p>Consulte os acessos e cadastre novos funcionários.</p></div>{% if can_create %}<a class="btn btn-accent" href="{% url 'team-member-create' %}">Cadastrar funcionário</a>{% endif %}</div>
 {% if not can_create %}<div class="alert alert-info">Você pode consultar a equipe. Para criar novos acessos, entre com uma conta de administrador.</div>{% endif %}
 <section class="panel-card">
   <div class="panel-heading"><div><span class="eyebrow">ACESSOS</span><h2>Equipe cadastrada</h2></div></div>
@@ -10,20 +10,4 @@
     {% empty %}<tr><td colspan="5"><div class="empty-state"><strong>Nenhum funcionário cadastrado.</strong><p>Cadastre o primeiro acesso da equipe.</p></div></td></tr>{% endfor %}
   </tbody></table></div>
 </section>
-{% if can_create %}
-<section class="panel-card employee-create-card" id="novo-funcionario">
-  <div class="panel-heading"><div><span class="eyebrow">NOVO ACESSO</span><h2>Cadastrar funcionário</h2></div></div>
-  <form method="post" class="employee-form">
-    {% csrf_token %}
-    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-    <div class="employee-form-grid">
-      {% for field in form %}
-        <div><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="form-text">{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
-      {% endfor %}
-    </div>
-    <p class="form-text">A conta terá acesso ao painel da equipe, mas não será administradora. Use uma senha forte e compartilhe-a com segurança.</p>
-    <button class="btn btn-accent mt-2" type="submit">Criar acesso</button>
-  </form>
-</section>
-{% endif %}
 {% endblock %}

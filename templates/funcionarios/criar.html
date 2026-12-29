@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Criar usuário | Lava-Jato de Bodinho{% endblock %}
+{% block public_content %}
+<div class="page-heading">
+  <div><span class="eyebrow">EQUIPE / NOVO ACESSO</span><h1>Criar usuário</h1><p>Informe os dados de acesso da pessoa da equipe.</p></div>
+  <a class="btn btn-outline-primary" href="{% url 'team-management' %}">Voltar para equipe</a>
+</div>
+<section class="panel-card employee-create-card" aria-labelledby="create-member-title">
+  <div class="panel-heading"><div><span class="eyebrow">NOVO ACESSO</span><h2 id="create-member-title">Dados do usuário</h2></div></div>
+  <form method="post" class="employee-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="employee-form-grid">
+      {% for field in form %}
+        <div><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="form-text">{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>
+      {% endfor %}
+    </div>
+    <div class="employee-form-actions"><a class="btn btn-light" href="{% url 'team-management' %}">Cancelar</a><button class="btn btn-accent" type="submit">Criar usuário</button></div>
+  </form>
+</section>
+{% endblock %}

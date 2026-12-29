@@ -51,3 +51,19 @@ class NumeroWhatsAppPublicoForm(forms.Form):
         if not 12 <= len(digits) <= 15:
             raise ValidationError("Informe o número com DDD e código do país.")
         return digits
+
+
+class TeamMemberAccountForm(UserCreationForm):
+    first_name = forms.CharField(label="Nome", max_length=150)
+
+    class Meta(UserCreationForm.Meta):
+        model = get_user_model()
+        fields = ("username", "first_name")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].label = "Usuário"
+        self.fields["password1"].label = "Senha"
+        self.fields["password2"].label = "Confirmar senha"
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-control"
