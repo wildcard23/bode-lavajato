@@ -25,6 +25,9 @@ DEBUG = os.getenv("DJANGO_DEBUG", "true").lower() == "true"
 if not DEBUG and SECRET_KEY == "unsafe-development-key-change-me":
     raise RuntimeError("Defina DJANGO_SECRET_KEY no ambiente antes de executar em produção.")
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if host.strip()]
+render_external_hostname = os.getenv("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if render_external_hostname and render_external_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_external_hostname)
 CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in os.getenv("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if origin.strip()]
 
 INSTALLED_APPS = [
