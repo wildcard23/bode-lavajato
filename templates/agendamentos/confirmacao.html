@@ -9,6 +9,8 @@
     <div class="confirmation-details">
       <div><small>PROTOCOLO</small><strong>#{{ agendamento.pk }}</strong></div>
       <div><small>SERVIÇO</small><strong>{{ agendamento.servico.nome }}</strong></div>
+      <div><small>VE&#205;CULO</small><strong>{{ agendamento.get_tipo_veiculo_display }}</strong></div>
+      <div><small>VALOR TOTAL</small><strong>R$ {{ agendamento.preco_cobrado|floatformat:2 }}</strong></div>
       <div><small>DATA E HORÁRIO</small><strong>{{ agendamento.inicio|date:"d/m/Y, H:i" }}</strong></div>
       <div><small>FORMA DE PAGAMENTO</small><strong>{{ agendamento.forma_pagamento|default:"A combinar com a equipe" }}</strong></div>
       <div><small>STATUS</small><strong>{{ agendamento.get_status_display }}</strong></div>

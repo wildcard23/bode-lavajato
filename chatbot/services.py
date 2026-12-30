@@ -16,7 +16,7 @@ from agendamentos.availability import available_slots
 from agendamentos.models import Agendamento, HorarioFuncionamento
 from clientes.models import Cliente
 from funcionarios.models import Funcionario
-from servicos.models import Servico
+from servicos.models import PrecoServico, Servico, TipoVeiculo
 from .models import Conversa, Mensagem
 
 logger = logging.getLogger(__name__)
@@ -121,7 +121,7 @@ def _price_text():
         return "No momento, não há serviços disponíveis. Fale com um atendente pelo número 7."
     lines = ["Nossos serviços e preços:"]
     for service in services:
-        price = f"R$ {service.preco:.2f}" if service.preco > 0 else "consulte o valor"
+        price = f"a partir de R$ {service.preco_minimo:.2f}" if service.preco_minimo is not None else "preço a definir"
         lines.append(f"• {service.nome}: {price} ({service.duracao_minutos} min)")
     return "\n".join(lines)
 
@@ -381,6 +381,20 @@ def process_inbound(conversation, text):
             conversation.estado = state
             conversation.save(update_fields=["estado", "atualizada_em"])
             return f"Qual a data desejada? Envie no formato DD/MM/AAAA. Serviço: {service.nome}."
+        if step == "vehicle":
+            vehicle_types = [TipoVeiculo.HATCH, TipoVeiculo.SEDAN, TipoVeiculo.SUV, TipoVeiculo.CAMINHONETE]
+            try:
+                vehicle_type = vehicle_types[int(normalized) - 1]
+                service = Servico.objects.get(pk=state["service_id"], disponivel=True)
+                price = PrecoServico.objects.get(servico=service, tipo_veiculo=vehicle_type).preco
+            except (ValueError, IndexError, KeyError, Servico.DoesNotExist, PrecoServico.DoesNotExist):
+                return "Escolha 1 Hatch, 2 Sedan, 3 SUV ou 4 Caminhonete."
+            if price <= 0:
+                return "O pre?o deste ve?culo ainda n?o foi configurado. Fale com a equipe."
+            state.update(step="date", tipo_veiculo=vehicle_type, preco=str(price))
+            conversation.estado = state
+            conversation.save(update_fields=["estado", "atualizada_em"])
+            return f"{service.nome} para {vehicle_type}: R$ {price:.2f}. Qual data deseja? Envie DD/MM/AAAA."
         if step == "date":
             try:
                 day = datetime.strptime(text.strip(), "%d/%m/%Y").date()
@@ -444,19 +458,24 @@ def process_inbound(conversation, text):
                     if not created and customer.nome != state["name"]:
                         customer.nome = state["name"]
                         customer.save(update_fields=["nome", "atualizado_em"])
+                    vehicle_price = PrecoServico.objects.get(
+                        servico=service,
+                        tipo_veiculo=state["tipo_veiculo"],
+                    ).preco
                     appointment = Agendamento(
                         cliente=customer,
                         servico=service,
+                        tipo_veiculo=state["tipo_veiculo"],
                         inicio=start,
                         fim=start + timedelta(minutes=service.duracao_minutos),
-                        preco_cobrado=service.preco,
+                        preco_cobrado=vehicle_price,
                     )
                     appointment.full_clean()
                     appointment.save()
                     conversation.cliente = customer
                     conversation.estado = {}
                     conversation.save(update_fields=["cliente", "estado", "atualizada_em"])
-            except (KeyError, ValueError, Servico.DoesNotExist):
+            except (KeyError, ValueError, Servico.DoesNotExist, PrecoServico.DoesNotExist):
                 conversation.estado = {}
                 conversation.save(update_fields=["estado", "atualizada_em"])
                 return "Não consegui concluir o agendamento. Digite 5 para tentar novamente."
@@ -484,7 +503,7 @@ def process_inbound(conversation, text):
         if index >= len(services):
             return "Esse serviço não está disponível. Digite 4 para consultar opções ou MENU."
         service = services[index]
-        price = f"R$ {service.preco:.2f}" if service.preco > 0 else "consulte o valor"
+        price = f"a partir de R$ {service.preco_minimo:.2f}" if service.preco_minimo is not None else "preço a definir"
         return (
             f"{service.nome}: {service.descricao or 'Consulte nossa equipe para mais detalhes.'}\n"
             f"Preço: {price} • Duração estimada: {service.duracao_minutos} minutos.\n"

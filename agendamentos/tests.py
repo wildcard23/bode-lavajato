@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from clientes.models import Cliente
-from servicos.models import Servico
+from servicos.models import PrecoServico, Servico
 from .availability import available_slots
 from .models import Agendamento, ConfiguracaoPagamento, HorarioFuncionamento
 
@@ -34,6 +34,7 @@ class AvailabilityTests(TestCase):
             preco="35.00",
             duracao_minutos=60,
         )
+        PrecoServico.objects.create(servico=self.service, tipo_veiculo="hatch", preco="35.00")
         HorarioFuncionamento.objects.update_or_create(
             dia_semana=self.day.weekday(),
             defaults={"abre": time(8), "fecha": time(10), "aberto": True},
@@ -81,6 +82,7 @@ class AvailabilityTests(TestCase):
             "nome": "Ana",
             "telefone": "(11) 99999-2222",
             "servico": self.service.pk,
+                "tipo_veiculo": "hatch",
             "data": self.day.isoformat(),
             "horario": "08:00",
             "forma_pagamento": "Pix",
@@ -103,6 +105,7 @@ class AvailabilityTests(TestCase):
                 "nome": "Ana",
                 "telefone": "(11) 99999-2222",
                 "servico": self.service.pk,
+                "tipo_veiculo": "hatch",
                 "data": self.day.isoformat(),
                 "horario": "08:00",
                 "forma_pagamento": "Transferência",
@@ -120,6 +123,7 @@ class AvailabilityTests(TestCase):
                 "nome": "Ana",
                 "telefone": "(11) 99999-2222",
                 "servico": self.service.pk,
+                "tipo_veiculo": "hatch",
                 "data": self.day.isoformat(),
                 "horario": "08:00",
                 "forma_pagamento": "Pix",
@@ -137,6 +141,7 @@ class AvailabilityTests(TestCase):
                 "nome": "Ana",
                 "telefone": "(11) 99999-2222",
                 "servico": self.service.pk,
+                "tipo_veiculo": "hatch",
                 "data": self.day.isoformat(),
                 "horario": "08:00",
                 "forma_pagamento": "Cartão",

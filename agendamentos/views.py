@@ -12,13 +12,22 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from clientes.models import Cliente
-from servicos.models import Servico
+from servicos.models import PrecoServico, Servico
 from chatbot.models import public_whatsapp_phone
 from .availability import available_slots
 from .forms import BookingForm
 from .models import Agendamento, ConfiguracaoPagamento, HorarioFuncionamento
 
 logger = logging.getLogger(__name__)
+
+
+def _booking_price_map():
+    result = {}
+    for service_id, vehicle, price in PrecoServico.objects.filter(servico__disponivel=True).values_list(
+        "servico_id", "tipo_veiculo", "preco"
+    ):
+        result.setdefault(service_id, []).append((vehicle, price))
+    return result
 
 
 def booking(request):
@@ -46,7 +55,8 @@ def booking(request):
                         servico=data["servico"],
                         inicio=start,
                         fim=end,
-                        preco_cobrado=data["servico"].preco,
+                        tipo_veiculo=data["tipo_veiculo"],
+                        preco_cobrado=data["preco_calculado"],
                         forma_pagamento=data["forma_pagamento"],
                     )
                     appointment.full_clean()
@@ -79,6 +89,10 @@ def booking(request):
         "agendamentos/booking.html",
         {
             "form": form,
+            "precos_por_servico": {
+                str(service_id): {vehicle: float(price) for vehicle, price in rows}
+                for service_id, rows in _booking_price_map().items()
+            },
             "formas_pagamento": settings.PAYMENT_METHODS,
             "whatsapp_public_phone": public_whatsapp_phone(),
             "public_page": True,

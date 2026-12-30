@@ -21,7 +21,7 @@ def home(request):
         request,
         "home.html",
         {
-            "servicos": Servico.objects.filter(disponivel=True),
+            "servicos": Servico.objects.filter(disponivel=True).prefetch_related("precos_veiculo"),
             "formas_pagamento": settings.PAYMENT_METHODS,
             "whatsapp_public_phone": public_whatsapp_phone(),
             "public_page": True,
@@ -49,7 +49,7 @@ def dashboard(request):
             "faturamento": revenue,
             "proximos": appointments.exclude(status=Agendamento.Status.CANCELADO).filter(inicio__gte=timezone.now())[:8],
             "conversas_abertas": Conversa.objects.filter(bot_ativo=False).count(),
-            "servicos": Servico.objects.filter(disponivel=True),
+            "servicos": Servico.objects.filter(disponivel=True).prefetch_related("precos_veiculo"),
         },
     )
 

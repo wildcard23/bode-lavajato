@@ -10,6 +10,8 @@
       <div class="mb-3"><label class="form-label" for="{{ form.nome.id_for_label }}">{{ form.nome.label }}</label>{{ form.nome }}{{ form.nome.errors }}</div>
       <div class="mb-3"><label class="form-label" for="{{ form.telefone.id_for_label }}">{{ form.telefone.label }}</label>{{ form.telefone }}<small class="form-text">{{ form.telefone.help_text }}</small>{{ form.telefone.errors }}</div>
       <div class="mb-3"><label class="form-label" for="{{ form.servico.id_for_label }}">{{ form.servico.label }}</label>{{ form.servico }}{{ form.servico.errors }}</div>
+      <div class="mb-3"><label class="form-label" for="{{ form.tipo_veiculo.id_for_label }}">{{ form.tipo_veiculo.label }}</label>{{ form.tipo_veiculo }}{{ form.tipo_veiculo.errors }}</div>
+      <div class="alert alert-info py-2" id="booking-total" aria-live="polite">Selecione o serviço e o veículo para ver o valor.</div>
       <div class="row g-3">
         <div class="col-sm-6"><label class="form-label" for="{{ form.data.id_for_label }}">{{ form.data.label }}</label>{{ form.data }}{{ form.data.errors }}</div>
         <div class="col-sm-6"><label class="form-label" for="{{ form.horario.id_for_label }}">{{ form.horario.label }}</label>{{ form.horario }}<small class="form-text" id="slot-hint">Selecione o serviço e a data para consultar.</small>{{ form.horario.errors }}</div>
@@ -22,12 +24,20 @@
 </main>
 {% endblock %}
 {% block scripts %}
+{{ precos_por_servico|json_script:"booking-prices" }}
 <script>
 (() => {
+  const priceMap = JSON.parse(document.getElementById("booking-prices").textContent);
+  const vehicle = document.getElementById("id_tipo_veiculo");
+  const total = document.getElementById("booking-total");
   const service = document.getElementById("id_servico");
   const day = document.getElementById("id_data");
   const times = document.getElementById("id_horario");
   const hint = document.getElementById("slot-hint");
+  function updateTotal() {
+    const price = priceMap[service.value]?.[vehicle.value];
+    total.textContent = price ? `Valor total: R$ ${Number(price).toFixed(2).replace(".", ",")}` : "Selecione o serviço e o veículo para ver o valor.";
+  }
   async function loadTimes() {
     times.replaceChildren(new Option("Selecione um horário", ""));
     times.disabled = true;
@@ -47,7 +57,9 @@
       hint.textContent = error.message;
     }
   }
-  service.addEventListener("change", loadTimes);
+  service.addEventListener("change", () => { loadTimes(); updateTotal(); });
+  vehicle.addEventListener("change", updateTotal);
+  updateTotal();
   day.addEventListener("change", loadTimes);
   if (service.value && day.value) loadTimes();
 })();

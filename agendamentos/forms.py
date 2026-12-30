@@ -5,7 +5,7 @@ from django import forms
 from django.conf import settings
 from django.utils import timezone
 
-from servicos.models import Servico
+from servicos.models import PrecoServico, Servico, TipoVeiculo
 from .availability import available_slots
 
 
@@ -35,6 +35,11 @@ class BookingForm(forms.Form):
         label="Serviço",
         empty_label="Selecione um serviço",
         widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    tipo_veiculo = forms.ChoiceField(
+        choices=[("", "Selecione o tipo de veículo")] + list(TipoVeiculo.choices),
+        label="Tipo de veículo",
+        widget=forms.Select(attrs={"class": "form-select", "id": "id_tipo_veiculo"}),
     )
     data = forms.DateField(
         label="Data",
@@ -84,6 +89,13 @@ class BookingForm(forms.Form):
     def clean(self):
         cleaned = super().clean()
         service = cleaned.get("servico")
+        vehicle_type = cleaned.get("tipo_veiculo")
+        if service and vehicle_type:
+            vehicle_price = PrecoServico.objects.filter(servico=service, tipo_veiculo=vehicle_type).first()
+            if not vehicle_price or vehicle_price.preco <= 0:
+                self.add_error("tipo_veiculo", "O preço deste veículo ainda não foi configurado. Fale com a equipe.")
+            else:
+                cleaned["preco_calculado"] = vehicle_price.preco
         day = cleaned.get("data")
         selected_time = cleaned.get("horario")
         if service and day and selected_time:

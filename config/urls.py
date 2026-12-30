@@ -28,6 +28,7 @@ urlpatterns = [
     path("painel/relatorios/", report, name="reports"),
     path("painel/faturamento/pix/", save_pix_key, name="save-pix-key"),
     path("", home, name="home"),
+    path("", include("servicos.urls")),
     path("", include("clientes.urls")),
     path("", include("funcionarios.urls")),
     path("", include("agendamentos.urls")),

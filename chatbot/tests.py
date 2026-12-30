@@ -12,7 +12,7 @@ from django.utils import timezone
 from agendamentos.models import Agendamento, HorarioFuncionamento
 from clientes.models import Cliente
 from funcionarios.models import Funcionario
-from servicos.models import Servico
+from servicos.models import PrecoServico, Servico
 from .models import Conversa, Mensagem
 from .services import MENU, WhatsAppAPIError, process_inbound, send_whatsapp_text
 
@@ -226,6 +226,7 @@ class WhatsAppConversationTests(TestCase):
             defaults={"abre": time(8), "fecha": time(12), "aberto": True},
         )
         service = Servico.objects.create(nome="Serviço concorrente", preco="30.00", duracao_minutos=60)
+        PrecoServico.objects.create(servico=service, tipo_veiculo="hatch", preco="30.00")
         other_customer = Cliente.objects.create(nome="Outro", telefone="+5511999994321")
         start = timezone.make_aware(datetime.combine(day, time(8)))
         Agendamento.objects.create(
@@ -242,6 +243,8 @@ class WhatsAppConversationTests(TestCase):
                 "step": "confirm",
                 "name": "Cliente",
                 "service_id": service.pk,
+                "tipo_veiculo": "hatch",
+                "preco": "30.00",
                 "date": day.isoformat(),
                 "time": "08:00",
                 "times": ["08:00"],

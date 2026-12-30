@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Pre&#231;os por ve&#237;culo | Lava-Jato de Bodinho{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">CONFIGURA&#199;&#195;O</span><h1>Pre&#231;os por ve&#237;culo</h1><p>Atualize o valor de cada servi&#231;o para cada tipo de ve&#237;culo.</p></div></div>
+<div class="table-card"><form method="post">{% csrf_token %}{{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+  <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Servi&#231;o</th><th>Ve&#237;culo</th><th>Pre&#231;o (R$)</th></tr></thead><tbody>
+  {% for form in formset %}{{ form.id }}<tr><td><strong>{{ form.instance.servico.nome }}</strong></td><td>{{ form.instance.get_tipo_veiculo_display }}</td><td>{{ form.preco }}{{ form.preco.errors }}</td></tr>{% endfor %}
+  </tbody></table></div><button class="btn btn-accent" type="submit">Salvar pre&#231;os</button>
+</form></div>
+{% endblock %}
