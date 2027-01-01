@@ -84,13 +84,20 @@
     <button class="site-chat-toggle" type="button" data-site-chat-toggle aria-controls="site-chat-panel" aria-expanded="false">◉ Falar com a equipe</button>
     <section class="site-chat-panel" id="site-chat-panel" data-site-chat-panel hidden aria-label="Chat com a equipe">
       <header class="site-chat-header"><div><strong>Atendimento online</strong><small>As respostas aparecem aqui.</small></div><button type="button" data-site-chat-close aria-label="Fechar conversa">×</button></header>
+      <div class="site-chat-booking-actions" aria-label="Opções para agendar">
+        <a class="btn btn-accent" href="{% url 'booking' %}">Agendar pelo site</a>
+        {% if whatsapp_public_phone %}<a class="btn btn-outline-success" href="https://wa.me/{{ whatsapp_public_phone }}?text=Ol%C3%A1%2C%20quero%20agendar%20uma%20lavagem." target="_blank" rel="noopener noreferrer">Agendar pelo WhatsApp</a>{% endif %}
+      </div>
       <div class="site-chat-messages" data-site-chat-messages role="log" aria-live="polite"></div>
       <form class="site-chat-form" data-site-chat-form>
         {% csrf_token %}
         <div data-site-chat-name><label for="site-chat-name">Seu nome</label><input class="form-control" id="site-chat-name" name="nome" maxlength="120" autocomplete="name" required></div>
         <label for="site-chat-message">Mensagem</label><textarea class="form-control" id="site-chat-message" name="conteudo" maxlength="4096" rows="2" required></textarea>
         <p class="site-chat-error" data-site-chat-error role="alert"></p>
-        <button class="btn btn-accent" type="submit" data-site-chat-submit>Enviar mensagem</button>
+        <div class="site-chat-actions">
+          <button class="btn btn-outline-danger site-chat-confirm" type="button" data-site-chat-confirm hidden>Confirmar agendamento</button>
+          <button class="btn btn-accent" type="submit" data-site-chat-submit>Enviar mensagem</button>
+        </div>
       </form>
       {% if whatsapp_public_phone %}<a class="site-chat-whatsapp" data-site-chat-whatsapp hidden target="_blank" rel="noopener noreferrer">Continuar no WhatsApp</a>{% endif %}
     </section>

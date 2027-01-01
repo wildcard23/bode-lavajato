@@ -80,6 +80,15 @@ class AvailabilityTests(TestCase):
         self.assertContains(response, 'data-whatsapp-phone="5584998371177"')
         self.assertEqual(response.context["form"]["tipo_veiculo"].value(), "moto")
 
+    @override_settings(WHATSAPP_PUBLIC_PHONE="5584998371177")
+    def test_booking_page_offers_site_and_whatsapp_options(self):
+        response = self.client.get(reverse("booking"))
+
+        self.assertContains(response, 'href="#booking-form"')
+        self.assertContains(response, "Agendar pelo site")
+        self.assertContains(response, "Agendar pelo WhatsApp")
+        self.assertContains(response, "https://wa.me/5584998371177?text=")
+
     def test_model_rejects_overlapping_reservations(self):
         customer = Cliente.objects.create(nome="João", telefone="+5511999991111")
         start = timezone.make_aware(datetime.combine(self.day, time(8)))

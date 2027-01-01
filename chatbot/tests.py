@@ -263,6 +263,15 @@ class WhatsAppConversationTests(TestCase):
 
 
 class SiteChatTests(TestCase):
+    def test_chat_widget_offers_booking_by_site_and_whatsapp(self):
+        with override_settings(WHATSAPP_PUBLIC_PHONE="5584998371177"):
+            response = self.client.get(reverse("home"))
+
+        self.assertContains(response, "Agendar pelo site")
+        self.assertContains(response, reverse("booking"))
+        self.assertContains(response, "Agendar pelo WhatsApp")
+        self.assertContains(response, "https://wa.me/5584998371177?")
+
     def test_staff_inbox_lists_site_and_whatsapp_conversations_together(self):
         site_conversation = Conversa.objects.create(
             canal=Conversa.Canal.SITE,

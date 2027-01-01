@@ -2,7 +2,11 @@
 {% block title %}Agendar lavagem | Lava-Jato do Bodinho{% endblock %}
 {% block public_content %}
 <main class="booking-wrap">
-  <div class="booking-heading"><a href="{% url 'home' %}" class="back-link">← Voltar ao início</a><span class="eyebrow d-block mt-4">RESERVA ONLINE</span><h1>Vamos cuidar do seu veículo.</h1><p>Preencha os dados; o pedido será registrado e a conversa com a equipe abrirá no WhatsApp.</p></div>
+  <div class="booking-heading"><a href="{% url 'home' %}" class="back-link">← Voltar ao início</a><span class="eyebrow d-block mt-4">RESERVA ONLINE</span><h1>Vamos cuidar do seu veículo.</h1><p>Escolha como prefere agendar: fale direto com a equipe pelo WhatsApp ou preencha o formulário do site.</p></div>
+  <div class="booking-options" aria-label="Opções de agendamento">
+    {% if whatsapp_public_phone %}<a class="btn btn-outline-success" href="https://wa.me/{{ whatsapp_public_phone }}?text=Ol%C3%A1%2C%20quero%20agendar%20uma%20lavagem%20pelo%20WhatsApp." target="_blank" rel="noopener noreferrer">Agendar pelo WhatsApp <span aria-hidden="true">↗</span></a>{% endif %}
+    <a class="btn btn-accent" href="#booking-form">Agendar pelo site <span aria-hidden="true">↓</span></a>
+  </div>
   <div class="booking-card">
     {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
     <form method="post" id="booking-form" data-whatsapp-phone="{{ whatsapp_public_phone|default:'' }}">
@@ -19,8 +23,8 @@
         <div class="col-sm-6"><label class="form-label" for="{{ form.horario.id_for_label }}">{{ form.horario.label }}</label>{{ form.horario }}<small class="form-text" id="slot-hint">Selecione o serviço e a data para consultar.</small>{{ form.horario.errors }}</div>
       </div>
       {% if formas_pagamento %}<div class="payment-choice mt-3"><label class="form-label" for="{{ form.forma_pagamento.id_for_label }}">Como prefere pagar?</label>{{ form.forma_pagamento }}{{ form.forma_pagamento.errors }}<small class="form-text">Escolha uma forma como preferência. O pagamento ainda não é cobrado pelo site.</small></div>{% endif %}
-      <button class="btn btn-accent btn-lg w-100 mt-4" type="submit">Agendar lavagem pelo WhatsApp <span aria-hidden="true">→</span></button>
-      <p class="booking-privacy">Seus dados são usados somente para organizar seu atendimento.</p>
+      <button class="btn btn-accent btn-lg w-100 mt-4" type="submit">Agendar pelo site <span aria-hidden="true">→</span></button>
+      <p class="booking-privacy">O pedido será registrado no site e seus dados também abrirão no WhatsApp para facilitar a confirmação. Seus dados são usados somente para organizar seu atendimento.</p>
     </form>
   </div>
 </main>

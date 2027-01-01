@@ -13,11 +13,23 @@
   const messageInput = root.querySelector("#site-chat-message");
   const error = root.querySelector("[data-site-chat-error]");
   const submit = root.querySelector("[data-site-chat-submit]");
+  const confirmButton = root.querySelector("[data-site-chat-confirm]");
   const whatsappLink = root.querySelector("[data-site-chat-whatsapp]");
+  const confirmationText = "Confirmo o agendamento combinado com a equipe.";
   const seen = new Set();
   let pollTimer;
+  let submitting = false;
+  let confirmationSent = false;
 
   function render(result) {
+    const hasTeamReply = result.messages.some((message) => message.direction === "saida");
+    confirmationSent = result.messages.some(
+      (message) => message.direction === "entrada" && message.content === confirmationText,
+    );
+    confirmButton.hidden = !result.started || !hasTeamReply;
+    confirmButton.disabled = confirmationSent;
+    confirmButton.textContent = confirmationSent ? "Confirmação enviada" : "Confirmar agendamento";
+
     if (result.started) {
       nameWrapper.hidden = true;
       nameInput.required = false;
@@ -83,7 +95,10 @@
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (submitting) return;
+    submitting = true;
     submit.disabled = true;
+    confirmButton.disabled = true;
     error.textContent = "";
     try {
       const response = await fetch(endpoint, {
@@ -99,7 +114,15 @@
     } catch (requestError) {
       error.textContent = requestError.message || "Não foi possível enviar a mensagem.";
     } finally {
+      submitting = false;
       submit.disabled = false;
+      confirmButton.disabled = confirmationSent;
     }
+  });
+
+  confirmButton.addEventListener("click", () => {
+    if (submitting || confirmationSent) return;
+    messageInput.value = confirmationText;
+    form.requestSubmit();
   });
 })();
