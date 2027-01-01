@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth import get_user_model, views as auth_views
 from django.contrib.auth.decorators import user_passes_test
 from django.db import transaction
 from django.http import HttpResponseForbidden
@@ -7,6 +8,14 @@ from django.shortcuts import redirect, render
 from chatbot.models import ConfiguracaoWhatsApp, public_whatsapp_phone
 from .models import Funcionario
 from .forms import FuncionarioCreationForm, NumeroWhatsAppPublicoForm, TeamMemberAccountForm
+
+
+def team_login(request):
+    has_superuser = get_user_model().objects.filter(is_superuser=True).exists()
+    return auth_views.LoginView.as_view(
+        template_name="registration/login.html",
+        extra_context={"show_team_signup": not has_superuser},
+    )(request)
 
 
 @user_passes_test(lambda user: user.is_staff)
@@ -69,6 +78,14 @@ def team_management(request):
 
 
 def team_member_create(request):
+    user_model = get_user_model()
+    has_superuser = user_model.objects.filter(is_superuser=True).exists()
+    if not request.user.is_authenticated:
+        if has_superuser:
+            return redirect("login")
+    elif not request.user.is_superuser:
+        return HttpResponseForbidden()
+
     if request.method == "POST":
         form = TeamMemberAccountForm(request.POST)
         if form.is_valid():
@@ -76,9 +93,13 @@ def team_member_create(request):
                 user = form.save(commit=False)
                 user.is_staff = True
                 user.is_active = True
+                user.is_superuser = not has_superuser
                 user.save()
                 Funcionario.objects.create(usuario=user)
             messages.success(request, "Usuário da equipe criado com sucesso.")
+            if not has_superuser:
+                messages.success(request, "Conta administradora criada. Entre no painel com o usuário e senha cadastrados.")
+                return redirect("login")
             return redirect("team-management")
     else:
         form = TeamMemberAccountForm()

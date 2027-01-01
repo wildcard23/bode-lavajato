@@ -15,7 +15,7 @@
       {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
       <button class="btn btn-accent w-100" type="submit">Entrar no painel <span aria-hidden="true">→</span></button>
     </form>
-    <p class="login-signup-link">Primeiro acesso? <a href="{% url 'team-member-create' %}">Cadastrar novo usu&#225;rio da equipe</a></p>
+    {% if show_team_signup %}<p class="login-signup-link">Primeiro acesso? <a href="{% url 'team-member-create' %}">Cadastrar novo usu&#225;rio da equipe</a></p>{% endif %}
   </div>
 </main>
 {% endblock %}

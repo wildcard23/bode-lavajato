@@ -55,6 +55,30 @@ class TeamAccountSettingsTests(TestCase):
 
 
 class TeamManagementTests(TestCase):
+    def test_public_signup_creates_first_superuser_account(self):
+        response = self.client.post(
+            reverse("team-member-create"),
+            {
+                "username": "administrador",
+                "first_name": "Administrador",
+                "password1": "Strong-test-password-2026!",
+                "password2": "Strong-test-password-2026!",
+            },
+        )
+        self.assertRedirects(response, reverse("login"))
+        created_user = get_user_model().objects.get(username="administrador")
+        self.assertTrue(created_user.is_staff)
+        self.assertTrue(created_user.is_superuser)
+
+    def test_public_signup_is_blocked_after_superuser_exists(self):
+        get_user_model().objects.create_superuser(
+            username="owner",
+            email="owner@example.com",
+            password="owner-test-password",
+        )
+        response = self.client.get(reverse("team-member-create"))
+        self.assertRedirects(response, reverse("login"))
+
     def test_staff_can_view_team_but_cannot_create_accounts(self):
         staff = get_user_model().objects.create_user(
             username="team-reader",
