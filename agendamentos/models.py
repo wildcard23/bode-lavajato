@@ -57,6 +57,8 @@ class Agendamento(models.Model):
     cliente = models.ForeignKey("clientes.Cliente", on_delete=models.PROTECT, related_name="agendamentos")
     servico = models.ForeignKey("servicos.Servico", on_delete=models.PROTECT, related_name="agendamentos")
     tipo_veiculo = models.CharField(max_length=20, choices=TipoVeiculo.choices, blank=True, null=True)
+    modelo_veiculo = models.CharField(max_length=120, blank=True)
+    placa = models.CharField(max_length=8, blank=True)
     inicio = models.DateTimeField()
     fim = models.DateTimeField()
     preco_cobrado = models.DecimalField(max_digits=8, decimal_places=2, default=0, validators=[MinValueValidator(0)])

@@ -203,7 +203,9 @@ class WhatsAppConversationTests(TestCase):
     def test_customer_can_book_by_whatsapp(self):
         conversation = Conversa.objects.create(telefone="+5511999991234")
         process_inbound(conversation, "5")
-        process_inbound(conversation, "Eva Cliente")
+        vehicle_prompt = process_inbound(conversation, "Eva Cliente")
+        self.assertIn("Qual tipo de veículo", vehicle_prompt)
+        process_inbound(conversation, "1")
         service_prompt = process_inbound(conversation, "1")
         self.assertIn("Lavagem simples", service_prompt)
         day = timezone.localdate() + timedelta(days=1)

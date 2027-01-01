@@ -41,6 +41,17 @@ class BookingForm(forms.Form):
         label="Tipo de veículo",
         widget=forms.Select(attrs={"class": "form-select", "id": "id_tipo_veiculo"}),
     )
+    modelo_veiculo = forms.CharField(
+        max_length=120,
+        label="Modelo do veículo",
+        required=False,
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "Ex.: Honda CG 160 ou Onix"}),
+    )
+    placa = forms.CharField(
+        max_length=8,
+        label="Placa",
+        widget=forms.TextInput(attrs={"class": "form-control", "placeholder": "ABC1D23"}),
+    )
     data = forms.DateField(
         label="Data",
         widget=forms.DateInput(attrs={"class": "form-control", "type": "date"}),
@@ -67,12 +78,21 @@ class BookingForm(forms.Form):
         self.fields["forma_pagamento"].required = bool(payment_methods)
         self.fields["data"].widget.attrs["min"] = timezone.localdate().isoformat()
         data = self.data if self.is_bound else self.initial
+        selected_vehicle = data.get("tipo_veiculo")
+        if selected_vehicle == TipoVeiculo.MOTO:
+            self.fields["modelo_veiculo"].label = "Modelo da moto"
+            self.fields["modelo_veiculo"].required = True
+            self.fields["servico"].queryset = Servico.objects.filter(
+                disponivel=True,
+                precos_veiculo__tipo_veiculo=TipoVeiculo.MOTO,
+                precos_veiculo__ativo=True,
+            ).distinct().order_by("nome")
         try:
             service = Servico.objects.get(pk=data.get("servico"), disponivel=True)
             day = date.fromisoformat(data.get("data", ""))
             self.fields["horario"].choices = [
                 (slot.strftime("%H:%M"), slot.strftime("%H:%M"))
-                for slot in available_slots(day, service)
+                for slot in available_slots(day, service, selected_vehicle)
             ]
         except (Servico.DoesNotExist, TypeError, ValueError):
             pass
@@ -86,20 +106,27 @@ class BookingForm(forms.Form):
             raise forms.ValidationError("Escolha hoje ou uma data futura.")
         return day
 
+    def clean_placa(self):
+        placa = re.sub(r"[^A-Za-z0-9]", "", self.cleaned_data["placa"]).upper()
+        if not re.fullmatch(r"[A-Z]{3}[0-9][A-Z0-9][0-9]{2}", placa):
+            raise forms.ValidationError("Informe uma placa válida no padrão antigo (ABC1234) ou Mercosul (ABC1D23).")
+        return placa
+
     def clean(self):
         cleaned = super().clean()
         service = cleaned.get("servico")
         vehicle_type = cleaned.get("tipo_veiculo")
         if service and vehicle_type:
             vehicle_price = PrecoServico.objects.filter(servico=service, tipo_veiculo=vehicle_type).first()
-            if not vehicle_price or vehicle_price.preco <= 0:
+            if not vehicle_price or not vehicle_price.ativo or vehicle_price.preco <= 0:
                 self.add_error("tipo_veiculo", "O preço deste veículo ainda não foi configurado. Fale com a equipe.")
             else:
                 cleaned["preco_calculado"] = vehicle_price.preco
+                cleaned["duracao_calculada"] = vehicle_price.duracao_minutos
         day = cleaned.get("data")
         selected_time = cleaned.get("horario")
         if service and day and selected_time:
-            actual_times = {slot.strftime("%H:%M") for slot in available_slots(day, service)}
+            actual_times = {slot.strftime("%H:%M") for slot in available_slots(day, service, vehicle_type)}
             if selected_time not in actual_times:
                 self.add_error("horario", "Este horário acabou de ficar indisponível. Escolha outro.")
         return cleaned

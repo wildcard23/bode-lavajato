@@ -126,8 +126,13 @@ def _price_text():
     return "\n".join(lines)
 
 
-def _choose_service(number):
+def _choose_service(number, vehicle_type=None):
     services = _menu_services()[:9]
+    if vehicle_type:
+        services = [
+            service for service in services
+            if service.precos_veiculo.filter(tipo_veiculo=vehicle_type, ativo=True, preco__gt=0).exists()
+        ]
     if not services:
         return None, "No momento, não há serviços disponíveis para agendamento."
     listing = "\n".join(f"{index}. {service.nome}" for index, service in enumerate(services, 1))
@@ -360,8 +365,24 @@ def process_inbound(conversation, text):
             name = text.strip()
             if not name or len(name) > 120:
                 return "Não consegui validar esse nome. Envie seu nome completo (até 120 caracteres)."
-            state.update(step="service", name=name)
-            services, prompt = _choose_service(text)
+            state.update(step="vehicle", name=name)
+            conversation.estado = state
+            conversation.save(update_fields=["estado", "atualizada_em"])
+            return "Qual tipo de veículo?\n1. Hatch\n2. Sedan\n3. SUV\n4. Caminhonete\n5. Moto"
+        if step == "vehicle":
+            vehicle_types = [
+                TipoVeiculo.HATCH,
+                TipoVeiculo.SEDAN,
+                TipoVeiculo.SUV,
+                TipoVeiculo.CAMINHONETE,
+                TipoVeiculo.MOTO,
+            ]
+            try:
+                vehicle_type = vehicle_types[int(normalized) - 1]
+            except (ValueError, IndexError):
+                return "Escolha 1 Hatch, 2 Sedan, 3 SUV, 4 Caminhonete ou 5 Moto."
+            state.update(step="service", tipo_veiculo=vehicle_type)
+            services, prompt = _choose_service(text, vehicle_type)
             if services is None:
                 conversation.estado = {}
                 conversation.save(update_fields=["estado", "atualizada_em"])
@@ -377,21 +398,49 @@ def process_inbound(conversation, text):
                 service = Servico.objects.get(pk=service_id, disponivel=True)
             except (ValueError, IndexError, KeyError, Servico.DoesNotExist):
                 return "Escolha o número de um dos serviços listados."
-            state.update(step="date", service_id=service.pk)
+            vehicle_config = PrecoServico.objects.filter(
+                servico=service,
+                tipo_veiculo=state.get("tipo_veiculo"),
+                ativo=True,
+            ).first()
+            if not vehicle_config or vehicle_config.preco <= 0:
+                return "O preço deste serviço ainda não foi configurado para o veículo escolhido. Fale com a equipe."
+            state.update(
+                step="date",
+                service_id=service.pk,
+                preco=str(vehicle_config.preco),
+                duracao=str(vehicle_config.duracao_minutos),
+            )
             conversation.estado = state
             conversation.save(update_fields=["estado", "atualizada_em"])
             return f"Qual a data desejada? Envie no formato DD/MM/AAAA. Serviço: {service.nome}."
         if step == "vehicle":
-            vehicle_types = [TipoVeiculo.HATCH, TipoVeiculo.SEDAN, TipoVeiculo.SUV, TipoVeiculo.CAMINHONETE]
+            vehicle_types = [
+                TipoVeiculo.HATCH,
+                TipoVeiculo.SEDAN,
+                TipoVeiculo.SUV,
+                TipoVeiculo.CAMINHONETE,
+                TipoVeiculo.MOTO,
+            ]
             try:
                 vehicle_type = vehicle_types[int(normalized) - 1]
                 service = Servico.objects.get(pk=state["service_id"], disponivel=True)
-                price = PrecoServico.objects.get(servico=service, tipo_veiculo=vehicle_type).preco
+                vehicle_config = PrecoServico.objects.get(
+                    servico=service,
+                    tipo_veiculo=vehicle_type,
+                    ativo=True,
+                )
+                price = vehicle_config.preco
             except (ValueError, IndexError, KeyError, Servico.DoesNotExist, PrecoServico.DoesNotExist):
-                return "Escolha 1 Hatch, 2 Sedan, 3 SUV ou 4 Caminhonete."
+                return "Escolha 1 Hatch, 2 Sedan, 3 SUV, 4 Caminhonete ou 5 Moto."
             if price <= 0:
                 return "O pre?o deste ve?culo ainda n?o foi configurado. Fale com a equipe."
-            state.update(step="date", tipo_veiculo=vehicle_type, preco=str(price))
+            state.update(
+                step="date",
+                tipo_veiculo=vehicle_type,
+                preco=str(price),
+                duracao=str(vehicle_config.duracao_minutos),
+            )
             conversation.estado = state
             conversation.save(update_fields=["estado", "atualizada_em"])
             return f"{service.nome} para {vehicle_type}: R$ {price:.2f}. Qual data deseja? Envie DD/MM/AAAA."
@@ -408,7 +457,8 @@ def process_inbound(conversation, text):
                 conversation.estado = {}
                 conversation.save(update_fields=["estado", "atualizada_em"])
                 return "Esse serviço não está mais disponível. Digite 5 para iniciar outro agendamento."
-            slots = available_slots(day, service)
+            vehicle_type = state.get("tipo_veiculo")
+            slots = available_slots(day, service, vehicle_type)
             if not slots:
                 return "Não há horários disponíveis nessa data. Envie outra data (DD/MM/AAAA)."
             state.update(step="time", date=day.isoformat(), times=[slot.strftime("%H:%M") for slot in slots])
@@ -423,9 +473,12 @@ def process_inbound(conversation, text):
             conversation.estado = state
             conversation.save(update_fields=["estado", "atualizada_em"])
             service = Servico.objects.filter(pk=state.get("service_id")).first()
+            vehicle_type = state.get("tipo_veiculo")
+            vehicle_label = dict(TipoVeiculo.choices).get(vehicle_type, "Veículo")
             return (
                 f"Confirma o agendamento de {service.nome} para "
-                f"{datetime.fromisoformat(state['date']):%d/%m/%Y} às {selected}? Responda SIM ou NÃO."
+                f"{vehicle_label} em {datetime.fromisoformat(state['date']):%d/%m/%Y} às {selected}? "
+                "Responda SIM ou NÃO."
             )
         if step == "confirm":
             if normalized in {"não", "nao", "n"}:
@@ -439,12 +492,13 @@ def process_inbound(conversation, text):
                 day = datetime.fromisoformat(state["date"]).date()
                 selected_time = time.fromisoformat(state["time"])
                 start = timezone.make_aware(datetime.combine(day, selected_time))
+                duration_minutes = int(state.get("duracao", service.duracao_minutos))
                 with transaction.atomic():
                     HorarioFuncionamento.objects.select_for_update().filter(
                         dia_semana=day.weekday(),
                         aberto=True,
                     ).first()
-                    if start not in available_slots(day, service):
+                    if start not in available_slots(day, service, state.get("tipo_veiculo")):
                         state.update(step="date")
                         state.pop("time", None)
                         state.pop("times", None)
@@ -467,7 +521,7 @@ def process_inbound(conversation, text):
                         servico=service,
                         tipo_veiculo=state["tipo_veiculo"],
                         inicio=start,
-                        fim=start + timedelta(minutes=service.duracao_minutos),
+                        fim=start + timedelta(minutes=duration_minutes),
                         preco_cobrado=vehicle_price,
                     )
                     appointment.full_clean()
@@ -487,9 +541,11 @@ def process_inbound(conversation, text):
                 conversation.save(update_fields=["estado", "atualizada_em"])
                 return "Esse horário foi reservado enquanto você confirmava. Envie outra data (DD/MM/AAAA)."
             logger.info("Agendamento %s criado pelo WhatsApp", appointment.pk)
+            vehicle_label = dict(TipoVeiculo.choices).get(appointment.tipo_veiculo, "Veículo")
             return (
-                f"Agendamento confirmado! {service.nome}, "
-                f"{start:%d/%m/%Y às %H:%M}. Protocolo: #{appointment.pk}."
+                f"Agendamento confirmado! {service.nome} para {vehicle_label}, "
+                f"{start:%d/%m/%Y às %H:%M}. Valor: R$ {vehicle_price:.2f}. "
+                f"Protocolo: #{appointment.pk}."
             )
         conversation.estado = {}
         conversation.save(update_fields=["estado", "atualizada_em"])

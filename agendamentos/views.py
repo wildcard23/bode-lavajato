@@ -23,10 +23,11 @@ logger = logging.getLogger(__name__)
 
 def _booking_price_map():
     result = {}
-    for service_id, vehicle, price in PrecoServico.objects.filter(servico__disponivel=True).values_list(
-        "servico_id", "tipo_veiculo", "preco"
+    for service_id, vehicle, price, duration, active in PrecoServico.objects.filter(servico__disponivel=True).values_list(
+        "servico_id", "tipo_veiculo", "preco", "duracao_minutos", "ativo"
     ):
-        result.setdefault(service_id, []).append((vehicle, price))
+        if active:
+            result.setdefault(service_id, []).append((vehicle, price, duration))
     return result
 
 
@@ -36,7 +37,7 @@ def booking(request):
         if form.is_valid():
             data = form.cleaned_data
             start = timezone.make_aware(datetime.combine(data["data"], time.fromisoformat(data["horario"])))
-            end = start + timedelta(minutes=data["servico"].duracao_minutos)
+            end = start + timedelta(minutes=data["duracao_calculada"])
             try:
                 with transaction.atomic():
                     HorarioFuncionamento.objects.select_for_update().filter(
@@ -56,6 +57,8 @@ def booking(request):
                         inicio=start,
                         fim=end,
                         tipo_veiculo=data["tipo_veiculo"],
+                        modelo_veiculo=data["modelo_veiculo"],
+                        placa=data["placa"],
                         preco_cobrado=data["preco_calculado"],
                         forma_pagamento=data["forma_pagamento"],
                     )
@@ -90,7 +93,10 @@ def booking(request):
         {
             "form": form,
             "precos_por_servico": {
-                str(service_id): {vehicle: float(price) for vehicle, price in rows}
+                str(service_id): {
+                    vehicle: {"preco": float(price), "duracao": duration}
+                    for vehicle, price, duration in rows
+                }
                 for service_id, rows in _booking_price_map().items()
             },
             "formas_pagamento": settings.PAYMENT_METHODS,
@@ -105,11 +111,25 @@ def available_times(request):
     try:
         day = datetime.strptime(request.GET.get("data", ""), "%Y-%m-%d").date()
         service = Servico.objects.get(pk=request.GET.get("servico"), disponivel=True)
+        vehicle_type = request.GET.get("tipo_veiculo")
+        if vehicle_type:
+            price = PrecoServico.objects.filter(
+                servico=service,
+                tipo_veiculo=vehicle_type,
+                ativo=True,
+            ).first()
+            if not price:
+                return JsonResponse({"error": "Este serviço não está disponível para o veículo escolhido."}, status=400)
     except (ValueError, TypeError, Servico.DoesNotExist):
         return JsonResponse({"error": "Informe um serviço e uma data válidos."}, status=400)
     if day < timezone.localdate():
         return JsonResponse({"error": "A data precisa ser hoje ou futura."}, status=400)
-    return JsonResponse({"horarios": [slot.strftime("%H:%M") for slot in available_slots(day, service)]})
+    return JsonResponse({
+        "horarios": [
+            slot.strftime("%H:%M")
+            for slot in available_slots(day, service, vehicle_type)
+        ]
+    })
 
 
 @user_passes_test(lambda user: user.is_staff)

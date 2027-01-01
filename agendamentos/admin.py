@@ -8,6 +8,8 @@ class AgendamentoAdmin(admin.ModelAdmin):
         "inicio",
         "cliente",
         "servico",
+        "tipo_veiculo",
+        "placa",
         "forma_pagamento",
         "preco_cobrado",
         "sinal_recebido",

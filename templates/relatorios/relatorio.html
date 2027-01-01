@@ -26,9 +26,16 @@
     </tbody></table></div>
   </section>
   <section class="panel-card">
+    <div class="panel-heading"><div><span class="eyebrow">FATURAMENTO</span><h2>Por tipo de veículo</h2></div></div>
+    <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>TIPO</th><th>QUANTIDADE</th><th>FATURAMENTO</th></tr></thead><tbody>
+      {% for row in resumo_veiculos %}<tr><td><strong>{% if row.tipo_veiculo == "moto" %}Moto{% elif row.tipo_veiculo %}{{ row.tipo_veiculo|title }}{% else %}Não informado{% endif %}</strong></td><td>{{ row.quantidade }}</td><td><strong>R$ {{ row.faturamento|floatformat:2 }}</strong></td></tr>
+      {% empty %}<tr><td colspan="3"><div class="empty-state"><strong>Ainda não há resultados por veículo.</strong></div></td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section class="panel-card">
     <div class="panel-heading"><div><span class="eyebrow">HISTÓRICO</span><h2>Últimos atendimentos</h2></div></div>
     <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>DATA</th><th>CLIENTE</th><th>SERVIÇO</th><th>VALOR</th><th>SINAL</th></tr></thead><tbody>
-      {% for appointment in historico %}<tr><td>{{ appointment.inicio|date:"d/m/Y" }}</td><td><strong>{{ appointment.cliente.nome }}</strong></td><td>{{ appointment.servico.nome }}</td><td>R$ {{ appointment.preco_cobrado|floatformat:2 }}</td><td><strong>R$ {{ appointment.sinal_valor|floatformat:2 }}</strong><small>{{ appointment.sinal_recebido|yesno:"Recebido,Pendente" }}</small></td></tr>
+      {% for appointment in historico %}<tr><td>{{ appointment.inicio|date:"d/m/Y" }}</td><td><strong>{{ appointment.cliente.nome }}</strong></td><td><strong>{{ appointment.servico.nome }}</strong><small>{{ appointment.get_tipo_veiculo_display|default:"Tipo não informado" }}{% if appointment.placa %} · {{ appointment.placa }}{% endif %}</small></td><td>R$ {{ appointment.preco_cobrado|floatformat:2 }}</td><td><strong>R$ {{ appointment.sinal_valor|floatformat:2 }}</strong><small>{{ appointment.sinal_recebido|yesno:"Recebido,Pendente" }}</small></td></tr>
       {% empty %}<tr><td colspan="5" class="empty-state">Nenhum atendimento no histórico.</td></tr>{% endfor %}
     </tbody></table></div>
   </section>

@@ -7,6 +7,7 @@ class TipoVeiculo(models.TextChoices):
     SEDAN = "sedan", "Sedan"
     SUV = "suv", "SUV"
     CAMINHONETE = "caminhonete", "Caminhonete"
+    MOTO = "moto", "Moto"
 
 
 class Servico(models.Model):
@@ -33,11 +34,27 @@ class Servico(models.Model):
         prices = [price.preco for price in self.precos_veiculo.all() if price.preco > 0]
         return min(prices) if prices else None
 
+    @property
+    def preco_moto(self):
+        return self.precos_veiculo.filter(
+            tipo_veiculo=TipoVeiculo.MOTO,
+            ativo=True,
+        ).values_list("preco", flat=True).first()
+
+    @property
+    def duracao_moto(self):
+        return self.precos_veiculo.filter(
+            tipo_veiculo=TipoVeiculo.MOTO,
+            ativo=True,
+        ).values_list("duracao_minutos", flat=True).first()
+
 
 class PrecoServico(models.Model):
     servico = models.ForeignKey(Servico, on_delete=models.CASCADE, related_name="precos_veiculo")
     tipo_veiculo = models.CharField(max_length=20, choices=TipoVeiculo.choices)
     preco = models.DecimalField(max_digits=8, decimal_places=2, validators=[MinValueValidator(0)])
+    duracao_minutos = models.PositiveSmallIntegerField(default=60)
+    ativo = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["servico__nome", "tipo_veiculo"]

@@ -62,11 +62,16 @@ def report(request):
         quantidade=Count("id"),
         faturamento=Sum("preco_cobrado"),
     ).order_by("-faturamento", "servico__nome")
+    vehicle_summary = completed.values("tipo_veiculo").annotate(
+        quantidade=Count("id"),
+        faturamento=Sum("preco_cobrado"),
+    ).order_by("tipo_veiculo")
     return render(
         request,
         "relatorios/relatorio.html",
         {
             "resumo_servicos": service_summary,
+            "resumo_veiculos": vehicle_summary,
             "concluidos": completed.count(),
             "faturamento_total": completed.aggregate(total=Sum("preco_cobrado"))["total"] or Decimal("0.00"),
             "historico": completed.select_related("cliente", "servico").order_by("-inicio")[:25],

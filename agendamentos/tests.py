@@ -56,6 +56,20 @@ class AvailabilityTests(TestCase):
             ["09:00"],
         )
 
+    def test_available_slots_use_moto_duration(self):
+        PrecoServico.objects.create(
+            servico=self.service,
+            tipo_veiculo="moto",
+            preco="25.00",
+            duracao_minutos=30,
+            ativo=True,
+        )
+        slots = available_slots(self.day, self.service, "moto")
+        self.assertEqual(
+            [slot.strftime("%H:%M") for slot in slots],
+            ["08:00", "08:30", "09:00", "09:30"],
+        )
+
     def test_model_rejects_overlapping_reservations(self):
         customer = Cliente.objects.create(nome="João", telefone="+5511999991111")
         start = timezone.make_aware(datetime.combine(self.day, time(8)))
@@ -83,6 +97,7 @@ class AvailabilityTests(TestCase):
             "telefone": "(11) 99999-2222",
             "servico": self.service.pk,
                 "tipo_veiculo": "hatch",
+                "placa": "ABC1D23",
             "data": self.day.isoformat(),
             "horario": "08:00",
             "forma_pagamento": "Pix",
@@ -106,6 +121,7 @@ class AvailabilityTests(TestCase):
                 "telefone": "(11) 99999-2222",
                 "servico": self.service.pk,
                 "tipo_veiculo": "hatch",
+                "placa": "ABC1D23",
                 "data": self.day.isoformat(),
                 "horario": "08:00",
                 "forma_pagamento": "Transferência",
@@ -124,6 +140,7 @@ class AvailabilityTests(TestCase):
                 "telefone": "(11) 99999-2222",
                 "servico": self.service.pk,
                 "tipo_veiculo": "hatch",
+                "placa": "ABC1D23",
                 "data": self.day.isoformat(),
                 "horario": "08:00",
                 "forma_pagamento": "Pix",
@@ -142,6 +159,7 @@ class AvailabilityTests(TestCase):
                 "telefone": "(11) 99999-2222",
                 "servico": self.service.pk,
                 "tipo_veiculo": "hatch",
+                "placa": "ABC1D23",
                 "data": self.day.isoformat(),
                 "horario": "08:00",
                 "forma_pagamento": "Cartão",

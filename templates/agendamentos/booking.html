@@ -11,6 +11,8 @@
       <div class="mb-3"><label class="form-label" for="{{ form.telefone.id_for_label }}">{{ form.telefone.label }}</label>{{ form.telefone }}<small class="form-text">{{ form.telefone.help_text }}</small>{{ form.telefone.errors }}</div>
       <div class="mb-3"><label class="form-label" for="{{ form.servico.id_for_label }}">{{ form.servico.label }}</label>{{ form.servico }}{{ form.servico.errors }}</div>
       <div class="mb-3"><label class="form-label" for="{{ form.tipo_veiculo.id_for_label }}">{{ form.tipo_veiculo.label }}</label>{{ form.tipo_veiculo }}{{ form.tipo_veiculo.errors }}</div>
+      <div class="mb-3"><label class="form-label" id="vehicle-model-label" for="{{ form.modelo_veiculo.id_for_label }}">{{ form.modelo_veiculo.label }}</label>{{ form.modelo_veiculo }}{{ form.modelo_veiculo.errors }}</div>
+      <div class="mb-3"><label class="form-label" for="{{ form.placa.id_for_label }}">{{ form.placa.label }}</label>{{ form.placa }}{{ form.placa.errors }}</div>
       <div class="alert alert-info py-2" id="booking-total" aria-live="polite">Selecione o serviço e o veículo para ver o valor.</div>
       <div class="row g-3">
         <div class="col-sm-6"><label class="form-label" for="{{ form.data.id_for_label }}">{{ form.data.label }}</label>{{ form.data }}{{ form.data.errors }}</div>
@@ -35,8 +37,9 @@
   const times = document.getElementById("id_horario");
   const hint = document.getElementById("slot-hint");
   function updateTotal() {
-    const price = priceMap[service.value]?.[vehicle.value];
-    total.textContent = price ? `Valor total: R$ ${Number(price).toFixed(2).replace(".", ",")}` : "Selecione o serviço e o veículo para ver o valor.";
+    const config = priceMap[service.value]?.[vehicle.value];
+    total.textContent = config ? `Valor total: R$ ${Number(config.preco).toFixed(2).replace(".", ",")} · ${config.duracao} min` : "Selecione o serviço e o veículo para ver o valor.";
+    document.getElementById("vehicle-model-label").textContent = vehicle.value === "moto" ? "Modelo da moto" : "Modelo do veículo";
   }
   async function loadTimes() {
     times.replaceChildren(new Option("Selecione um horário", ""));
@@ -47,7 +50,7 @@
     }
     hint.textContent = "Consultando horários disponíveis…";
     try {
-      const response = await fetch(`/api/horarios-disponiveis/?servico=${encodeURIComponent(service.value)}&data=${encodeURIComponent(day.value)}`);
+      const response = await fetch(`/api/horarios-disponiveis/?servico=${encodeURIComponent(service.value)}&tipo_veiculo=${encodeURIComponent(vehicle.value)}&data=${encodeURIComponent(day.value)}`);
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Não foi possível consultar os horários.");
       result.horarios.forEach(value => times.add(new Option(value, value)));
