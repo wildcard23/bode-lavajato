@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Configurações da equipe | Lava-Jato de Bodinho{% endblock %}
+{% block title %}Configurações da equipe | Lava-Jato do Bodinho{% endblock %}
 {% block content %}
-<div class="page-heading"><div><span class="eyebrow">SUA CONTA</span><h1>Configurações</h1><p>Conta, WhatsApp público e sessão da equipe.</p></div></div>
+<div class="page-heading"><div><span class="eyebrow">SUA CONTA</span><h1>Configurações</h1><p>Conta, WhatsApp público, contato do site e sessão da equipe.</p></div></div>
 <section class="panel-card account-card">
   <div class="panel-heading"><div><span class="eyebrow">PERFIL DA EQUIPE</span><h2>Conta conectada</h2></div><span class="status-badge status-confirmado">Ativa</span></div>
   <div class="account-details">
@@ -17,6 +17,25 @@
       <button class="btn btn-danger" type="submit">Sair da conta da equipe</button>
     </form>
   </div>
+</section>
+<section class="panel-card account-card site-contact-settings-card" aria-labelledby="site-contact-settings-title">
+  <div class="panel-heading">
+    <div><span class="eyebrow">INFORMAÇÕES PÚBLICAS</span><h2 id="site-contact-settings-title">Endereço e redes sociais</h2></div>
+  </div>
+  <form method="post" class="whatsapp-settings-form">
+    {% csrf_token %}
+    <div class="site-contact-form-grid">
+      {% for field in site_contact_form %}
+      <div class="{% if field.name == 'endereco' %}site-contact-address{% endif %}">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+      {% endfor %}
+    </div>
+    <small class="form-text">Deixe em branco qualquer dado que ainda não esteja confirmado. Links devem incluir https://.</small>
+    <button class="btn btn-accent mt-3" type="submit" name="save_site_contact" value="1">Salvar contato público</button>
+  </form>
 </section>
 <section class="panel-card account-card whatsapp-settings-card" aria-labelledby="whatsapp-settings-title">
   <div class="panel-heading">

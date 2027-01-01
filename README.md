@@ -1,4 +1,4 @@
-# Lava-Jato de Bodinho
+# Lava-Jato do Bodinho
 
 Sistema de gestão com Django, SQLite por padrão e suporte opcional a PostgreSQL. Inclui catálogo de serviços, reservas públicas, painel interno, gestão de conversas e webhook para WhatsApp Business Cloud API.
 
@@ -23,11 +23,11 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Abra `http://127.0.0.1:8000/` para a página pública, `/agendar/` para reservar e `/painel/login/` para o painel da equipe. Após entrar com uma conta marcada como staff, a equipe encontra as reservas aguardando confirmação em `/painel/pedidos/` ou no atalho **Pedidos pendentes** do painel; a agenda completa fica em `/painel/agendamentos/`. O catálogo inicial e os horários padrão são criados pela migração. Os três preços iniciais ficam em zero para não inventar valores comerciais: entre em `/admin/`, edite **Serviços** e defina os preços antes de divulgar o catálogo. Ajuste também **Horários de funcionamento** à operação real.
+Abra `http://127.0.0.1:8000/` para a página pública, `/agendar/` para reservar e `/painel/login/` para o painel da equipe. Após entrar com uma conta marcada como staff, a equipe encontra as reservas aguardando confirmação em `/painel/pedidos/` ou no atalho **Pedidos pendentes** do painel; a agenda completa fica em `/painel/agendamentos/`. O catálogo inicial e os horários padrão são criados pela migração. Preços não configurados aparecem como **A definir** e não podem ser reservados; cadastre os valores reais em **Serviços** e **Preços por veículo** no painel antes de disponibilizar esses serviços. Ajuste também **Horários de funcionamento** à operação real.
 
 O menu **Clientes** do painel abre `/painel/clientes/`, com busca por nome, telefone ou email e acesso ao histórico de reservas. O horário inicial de funcionamento é de segunda a sábado, das 08:00 às 12:00; domingo fica fechado. Esses horários podem ser alterados em **Horários de funcionamento** no Django Admin.
 
-Em **Configurações** (`/painel/configuracoes/`), a equipe pode conferir a conta conectada e encerrar a sessão. O botão de saída envia POST com proteção CSRF.
+Em **Configurações** (`/painel/configuracoes/`), a equipe pode salvar o WhatsApp público, o endereço e os links de Instagram/Google Maps, conferir a conta conectada e encerrar a sessão. O número inicial do WhatsApp é **(84) 99837-1177** e pode ser alterado pelo painel ou pela variável `WHATSAPP_PUBLIC_PHONE`. Fotos reais de antes e depois podem ser cadastradas em **Galeria antes e depois** no Django Admin; a página fica sem imagens enquanto não houver fotos cadastradas.
 
 O site e a página de reserva usam as formas de pagamento definidas em `LAVA_PAYMENT_METHODS` no `.env` (separadas por vírgula). Por padrão, o cliente pode escolher **Pix** ou **Cartão** ao agendar, e a preferência aparece para a equipe nos pedidos. Em **Faturamento** (`/painel/faturamento/`), a equipe pode salvar a chave Pix; quando o cliente escolhe Pix, a confirmação mostra a chave e o sinal de 50% do preço registrado no agendamento. A equipe marca manualmente o sinal como recebido na agenda. Isso não confirma automaticamente a transferência nem cobra cartão. O checkout NuPay continua pendente; sua integração depende da documentação oficial, e credenciais devem ficar no ambiente do servidor, nunca em campos do painel.
 

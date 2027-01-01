@@ -9,19 +9,24 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from agendamentos.models import Agendamento, ConfiguracaoPagamento
+from agendamentos.models import Agendamento, ConfiguracaoPagamento, HorarioFuncionamento
 from chatbot.models import Conversa, public_whatsapp_phone
 from clientes.models import Cliente
 from servicos.models import Servico
 from .forms import ChavePixForm
+from .models import ConfiguracaoSite, GaleriaAntesDepois
 
 
 def home(request):
+    site_config = ConfiguracaoSite.objects.filter(pk=1).first()
     return render(
         request,
         "home.html",
         {
             "servicos": Servico.objects.filter(disponivel=True).prefetch_related("precos_veiculo"),
+            "galeria": GaleriaAntesDepois.objects.filter(ativo=True),
+            "site_config": site_config,
+            "horarios_funcionamento": HorarioFuncionamento.objects.all(),
             "formas_pagamento": settings.PAYMENT_METHODS,
             "whatsapp_public_phone": public_whatsapp_phone(),
             "public_page": True,

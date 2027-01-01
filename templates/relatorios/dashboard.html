@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Painel de gestão | Lava-Jato de Bodinho{% endblock %}
+{% block title %}Painel de gestão | Lava-Jato do Bodinho{% endblock %}
 {% block content %}
 <div class="page-heading"><div><span class="eyebrow">VISÃO GERAL</span><h1>Bom trabalho, {{ user.first_name|default:user.username }}.</h1><p>Resumo da operação para hoje, {% now "j \\d\\e F \\d\\e Y" %}.</p></div><a class="btn btn-accent" href="{% url 'booking' %}" target="_blank" rel="noreferrer">Nova reserva <span aria-hidden="true">↗</span></a></div>
 <div class="stat-grid">

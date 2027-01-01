@@ -1,5 +1,6 @@
 import logging
 from datetime import datetime, time, timedelta
+from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib import messages
@@ -14,6 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 from clientes.models import Cliente
 from servicos.models import PrecoServico, Servico
 from chatbot.models import public_whatsapp_phone
+from relatorios.models import ConfiguracaoSite
 from .availability import available_slots
 from .forms import BookingForm
 from .models import Agendamento, ConfiguracaoPagamento, HorarioFuncionamento
@@ -21,12 +23,19 @@ from .models import Agendamento, ConfiguracaoPagamento, HorarioFuncionamento
 logger = logging.getLogger(__name__)
 
 
+def _public_footer_context():
+    return {
+        "site_config": ConfiguracaoSite.objects.filter(pk=1).first(),
+        "horarios_funcionamento": HorarioFuncionamento.objects.all(),
+    }
+
+
 def _booking_price_map():
     result = {}
     for service_id, vehicle, price, duration, active in PrecoServico.objects.filter(servico__disponivel=True).values_list(
         "servico_id", "tipo_veiculo", "preco", "duracao_minutos", "ativo"
     ):
-        if active:
+        if active and price > 0:
             result.setdefault(service_id, []).append((vehicle, price, duration))
     return result
 
@@ -71,6 +80,16 @@ def booking(request):
                 form.add_error(None, "Não foi possível confirmar esse horário. Atualize a página e tente novamente.")
             else:
                 logger.info("Agendamento %s criado para cliente %s", appointment.pk, cliente.pk)
+                whatsapp_phone = public_whatsapp_phone()
+                whatsapp_message = (
+                    f"Olá! Fiz um pedido de agendamento #{appointment.pk} no Lava-Jato do Bodinho.\n"
+                    f"Cliente: {appointment.cliente.nome}\n"
+                    f"WhatsApp: {appointment.cliente.telefone}\n"
+                    f"Veículo: {appointment.get_tipo_veiculo_display()} {appointment.modelo_veiculo}\n"
+                    f"Serviço: {appointment.servico.nome}\n"
+                    f"Data e horário: {appointment.inicio:%d/%m/%Y às %H:%M}\n"
+                    f"Valor previsto: R$ {appointment.preco_cobrado:.2f}."
+                )
                 return render(
                     request,
                     "agendamentos/confirmacao.html",
@@ -82,11 +101,17 @@ def booking(request):
                             else ""
                         ),
                         "whatsapp_public_phone": public_whatsapp_phone(),
+                        "whatsapp_booking_link": (
+                            f"https://wa.me/{whatsapp_phone}?text={quote(whatsapp_message)}"
+                            if whatsapp_phone
+                            else ""
+                        ),
                         "public_page": True,
+                        **_public_footer_context(),
                     },
                 )
     else:
-        form = BookingForm(request.GET or None)
+        form = BookingForm(initial={"tipo_veiculo": request.GET.get("tipo_veiculo", "")})
     return render(
         request,
         "agendamentos/booking.html",
@@ -102,6 +127,7 @@ def booking(request):
             "formas_pagamento": settings.PAYMENT_METHODS,
             "whatsapp_public_phone": public_whatsapp_phone(),
             "public_page": True,
+            **_public_footer_context(),
         },
     )
 
@@ -117,6 +143,7 @@ def available_times(request):
                 servico=service,
                 tipo_veiculo=vehicle_type,
                 ativo=True,
+                preco__gt=0,
             ).first()
             if not price:
                 return JsonResponse({"error": "Este serviço não está disponível para o veículo escolhido."}, status=400)

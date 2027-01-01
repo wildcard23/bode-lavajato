@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Entrar no painel | Lava-Jato de Bodinho{% endblock %}
+{% load static %}
+{% block title %}Entrar no painel | Lava-Jato do Bodinho{% endblock %}
 {% block public_content %}
 <main class="login-wrap">
   <div class="login-card">
-    <span class="brand-mark login-mark">B</span>
+    <img class="brand-logo login-mark" src="{% static 'img/bodinho-logo.jpg' %}" alt="Logo do Lava-Jato do Bodinho">
     <span class="eyebrow">ÁREA DA EQUIPE</span>
     <h1>Bem-vindo de volta</h1>
     <p>Acesse o painel de gestão do lava-jato.</p>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Funcionários | Lava-Jato de Bodinho{% endblock %}
+{% block title %}Funcionários | Lava-Jato do Bodinho{% endblock %}
 {% block content %}
 <div class="page-heading"><div><span class="eyebrow">EQUIPE</span><h1>Funcionários</h1><p>Consulte os acessos e cadastre novos funcionários.</p></div>{% if can_create %}<a class="btn btn-accent" href="{% url 'team-member-create' %}">Cadastrar funcionário</a>{% endif %}</div>
 {% if not can_create %}<div class="alert alert-info">Você pode consultar a equipe. Para criar novos acessos, entre com uma conta de administrador.</div>{% endif %}

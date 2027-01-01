@@ -22,7 +22,7 @@ from .models import Conversa, Mensagem
 logger = logging.getLogger(__name__)
 
 MENU = (
-    "Olá! Seja bem-vindo ao Lava-Jato de Bodinho! 🚗💦\n\n"
+    "Olá! Seja bem-vindo ao Lava-Jato do Bodinho! 🚗💦\n\n"
     "Como podemos ajudar?\n\n"
     "1. Lavagem simples.\n"
     "2. Lavagem completa.\n"

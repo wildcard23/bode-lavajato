@@ -66,4 +66,4 @@ class ConfiguracaoWhatsApp(models.Model):
 
 def public_whatsapp_phone():
     number = ConfiguracaoWhatsApp.objects.filter(pk=1).values_list("numero_publico", flat=True).first()
-    return number if number is not None else settings.WHATSAPP_PUBLIC_PHONE
+    return number or settings.WHATSAPP_PUBLIC_PHONE

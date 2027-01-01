@@ -70,7 +70,11 @@ class BookingForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["servico"].queryset = Servico.objects.filter(disponivel=True).order_by("nome")
+        self.fields["servico"].queryset = Servico.objects.filter(
+            disponivel=True,
+            precos_veiculo__ativo=True,
+            precos_veiculo__preco__gt=0,
+        ).distinct().order_by("nome")
         payment_methods = settings.PAYMENT_METHODS
         self.fields["forma_pagamento"].choices = [("", "Selecione uma opção")] + [
             (method, method) for method in payment_methods
@@ -86,6 +90,14 @@ class BookingForm(forms.Form):
                 disponivel=True,
                 precos_veiculo__tipo_veiculo=TipoVeiculo.MOTO,
                 precos_veiculo__ativo=True,
+                precos_veiculo__preco__gt=0,
+            ).distinct().order_by("nome")
+        elif selected_vehicle:
+            self.fields["servico"].queryset = Servico.objects.filter(
+                disponivel=True,
+                precos_veiculo__tipo_veiculo=selected_vehicle,
+                precos_veiculo__ativo=True,
+                precos_veiculo__preco__gt=0,
             ).distinct().order_by("nome")
         try:
             service = Servico.objects.get(pk=data.get("servico"), disponivel=True)
@@ -117,7 +129,12 @@ class BookingForm(forms.Form):
         service = cleaned.get("servico")
         vehicle_type = cleaned.get("tipo_veiculo")
         if service and vehicle_type:
-            vehicle_price = PrecoServico.objects.filter(servico=service, tipo_veiculo=vehicle_type).first()
+            vehicle_price = PrecoServico.objects.filter(
+                servico=service,
+                tipo_veiculo=vehicle_type,
+                ativo=True,
+                preco__gt=0,
+            ).first()
             if not vehicle_price or not vehicle_price.ativo or vehicle_price.preco <= 0:
                 self.add_error("tipo_veiculo", "O preço deste veículo ainda não foi configurado. Fale com a equipe.")
             else:

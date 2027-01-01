@@ -31,8 +31,18 @@ class Servico(models.Model):
 
     @property
     def preco_minimo(self):
-        prices = [price.preco for price in self.precos_veiculo.all() if price.preco > 0]
+        prices = [
+            price.preco for price in self.precos_veiculo.all()
+            if price.ativo and price.preco > 0
+        ]
         return min(prices) if prices else None
+
+    @property
+    def disponivel_para_agendamento(self):
+        return any(
+            price.ativo and price.preco > 0
+            for price in self.precos_veiculo.all()
+        )
 
     @property
     def preco_moto(self):

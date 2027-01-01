@@ -7,6 +7,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from chatbot.models import ConfiguracaoWhatsApp, public_whatsapp_phone
+from relatorios.forms import ConfiguracaoSiteForm
+from relatorios.models import ConfiguracaoSite
 from .models import Funcionario
 from .forms import FuncionarioCreationForm, NumeroWhatsAppPublicoForm, TeamMemberAccountForm
 
@@ -23,16 +25,33 @@ def team_login(request):
 def account_settings(request):
     profile = Funcionario.objects.filter(usuario=request.user).first()
     public_phone = public_whatsapp_phone()
+    site_config, _created = ConfiguracaoSite.objects.get_or_create(pk=1)
+    contact_form = ConfiguracaoSiteForm(instance=site_config, prefix="site")
     if request.method == "POST":
-        form = NumeroWhatsAppPublicoForm(request.POST)
-        if form.is_valid():
-            configuration, _created = ConfiguracaoWhatsApp.objects.get_or_create(pk=1)
-            configuration.numero_publico = form.cleaned_data["numero"]
-            configuration.save(update_fields=["numero_publico", "atualizado_em"])
-            messages.success(request, "Número público do WhatsApp atualizado.")
-            return redirect("account-settings")
+        if "save_site_contact" in request.POST:
+            contact_form = ConfiguracaoSiteForm(
+                request.POST,
+                instance=site_config,
+                prefix="site",
+            )
+            if contact_form.is_valid():
+                contact_form.save()
+                messages.success(request, "Endereço e links públicos atualizados.")
+                return redirect("account-settings")
+        else:
+            form = NumeroWhatsAppPublicoForm(request.POST)
+            if form.is_valid():
+                configuration, _created = ConfiguracaoWhatsApp.objects.get_or_create(pk=1)
+                configuration.numero_publico = form.cleaned_data["numero"]
+                configuration.save(update_fields=["numero_publico", "atualizado_em"])
+                messages.success(request, "Número público do WhatsApp atualizado.")
+                return redirect("account-settings")
     else:
         form = NumeroWhatsAppPublicoForm(initial={"numero": public_phone})
+    if request.method == "POST" and "save_site_contact" in request.POST:
+        form = NumeroWhatsAppPublicoForm(initial={"numero": public_phone})
+    elif request.method == "POST":
+        contact_form = ConfiguracaoSiteForm(instance=site_config, prefix="site")
     return render(
         request,
         "funcionarios/configuracoes.html",
@@ -40,6 +59,7 @@ def account_settings(request):
             "perfil": profile,
             "whatsapp_form": form,
             "whatsapp_number_configured": bool(public_phone),
+            "site_contact_form": contact_form,
         },
     )
 

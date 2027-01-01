@@ -1,8 +1,9 @@
 from datetime import datetime, time, timedelta
+from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -69,6 +70,15 @@ class AvailabilityTests(TestCase):
             [slot.strftime("%H:%M") for slot in slots],
             ["08:00", "08:30", "09:00", "09:30"],
         )
+
+    @override_settings(WHATSAPP_PUBLIC_PHONE="5584998371177")
+    def test_motorcycle_booking_link_prefills_type_without_submitting_form(self):
+        response = self.client.get(reverse("booking"), {"tipo_veiculo": "moto"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Modelo da moto")
+        self.assertNotContains(response, "Este campo é obrigatório.")
+        self.assertContains(response, 'data-whatsapp-phone="5584998371177"')
+        self.assertEqual(response.context["form"]["tipo_veiculo"].value(), "moto")
 
     def test_model_rejects_overlapping_reservations(self):
         customer = Cliente.objects.create(nome="João", telefone="+5511999991111")
@@ -149,6 +159,31 @@ class AvailabilityTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "pix@example.com")
         self.assertContains(response, "Sinal do agendamento (50%): R$ 17,50")
+
+    @override_settings(WHATSAPP_PUBLIC_PHONE="5511999999999")
+    def test_booking_confirmation_offers_whatsapp_with_request_details(self):
+        response = self.client.post(
+            reverse("booking"),
+            {
+                "nome": "Ana",
+                "telefone": "(11) 99999-2222",
+                "servico": self.service.pk,
+                "tipo_veiculo": "hatch",
+                "modelo_veiculo": "Onix",
+                "placa": "ABC1D23",
+                "data": self.day.isoformat(),
+                "horario": "08:00",
+                "forma_pagamento": "Pix",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="https://wa.me/5511999999999?text=')
+        self.assertContains(response, "Abrir conversa no WhatsApp")
+        message = parse_qs(urlsplit(response.context["whatsapp_booking_link"]).query)["text"][0]
+        self.assertIn("Cliente: Ana", message)
+        self.assertIn("Veículo: Hatch Onix", message)
+        self.assertIn("Serviço: Teste de duração", message)
+        self.assertIn("Data e horário:", message)
 
     def test_pix_key_is_not_shown_when_client_selects_card(self):
         ConfiguracaoPagamento.objects.create(pk=1, chave_pix="pix@example.com")

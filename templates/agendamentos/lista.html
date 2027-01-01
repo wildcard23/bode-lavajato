@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Agendamentos | Lava-Jato de Bodinho{% endblock %}
+{% block title %}Agendamentos | Lava-Jato do Bodinho{% endblock %}
 {% block content %}
 <div class="page-heading"><div><span class="eyebrow">OPERAÇÃO</span><h1>{{ titulo }}</h1><p>{{ descricao }}</p></div><div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary" href="{% if titulo == 'Pedidos pendentes' %}{% url 'appointment-list' %}{% else %}{% url 'pending-orders' %}{% endif %}">{% if titulo == "Pedidos pendentes" %}Agenda completa{% else %}Pedidos pendentes{% endif %}</a><a class="btn btn-accent" href="{% url 'booking' %}" target="_blank" rel="noreferrer">Nova reserva ↗</a></div></div>
 <section class="panel-card">

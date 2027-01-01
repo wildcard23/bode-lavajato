@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Agendamento recebido | Lava-Jato de Bodinho{% endblock %}
+{% block title %}Agendamento recebido | Lava-Jato do Bodinho{% endblock %}
 {% block public_content %}
 <main class="confirmation-wrap">
   <div class="confirmation-card">
     <div class="success-mark">✓</div><span class="eyebrow">PEDIDO RECEBIDO</span>
-    <h1>Seu horário está reservado!</h1>
-    <p>O pedido ficou pendente de confirmação pela equipe. Guarde o protocolo para consultar seu atendimento.</p>
+    <h1>Seu pedido de agendamento foi recebido!</h1>
+    <p>O horário fica pendente de confirmação pela equipe. Guarde o protocolo para consultar seu atendimento.</p>
     <div class="confirmation-details">
       <div><small>PROTOCOLO</small><strong>#{{ agendamento.pk }}</strong></div>
       <div><small>SERVIÇO</small><strong>{{ agendamento.servico.nome }}</strong></div>
@@ -31,6 +31,7 @@
       {% endif %}
     </section>
     {% endif %}
+    {% if whatsapp_booking_link %}<a class="btn btn-success w-100 mt-3" href="{{ whatsapp_booking_link }}" target="_blank" rel="noopener noreferrer">Abrir conversa no WhatsApp</a>{% endif %}
     <a class="btn btn-accent w-100 mt-4" href="{% url 'home' %}">Voltar ao início</a>
   </div>
 </main>
