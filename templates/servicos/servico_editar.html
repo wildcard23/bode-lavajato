@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Editar serviço | Lava-Jato de Bodinho{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">CATÁLOGO</span><h1>Editar serviço</h1><p>Atualize os dados de {{ service.nome }}.</p></div><a class="btn btn-outline-primary" href="{% url 'service-management' %}">Voltar aos serviços</a></div>
+<section class="panel-card account-card">
+  <form method="post" class="employee-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="employee-form-grid">
+      <div><label class="form-label" for="{{ form.nome.id_for_label }}">{{ form.nome.label }}</label>{{ form.nome }}{{ form.nome.errors }}</div>
+      <div><label class="form-label" for="{{ form.preco.id_for_label }}">{{ form.preco.label }}</label>{{ form.preco }}{{ form.preco.errors }}</div>
+      <div class="col-span-full"><label class="form-label" for="{{ form.descricao.id_for_label }}">{{ form.descricao.label }}</label>{{ form.descricao }}{{ form.descricao.errors }}</div>
+      <div><label class="form-label" for="{{ form.duracao_minutos.id_for_label }}">{{ form.duracao_minutos.label }}</label>{{ form.duracao_minutos }}{{ form.duracao_minutos.errors }}</div>
+      <div class="form-check mt-4">{{ form.disponivel }}<label class="form-check-label" for="{{ form.disponivel.id_for_label }}">{{ form.disponivel.label }}</label></div>
+    </div>
+    <div class="employee-form-actions"><a class="btn btn-outline-primary" href="{% url 'service-management' %}">Cancelar</a><button class="btn btn-accent" type="submit">Salvar alterações</button></div>
+  </form>
+</section>
+{% endblock %}

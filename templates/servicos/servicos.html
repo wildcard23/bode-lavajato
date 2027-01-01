@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Serviços | Lava-Jato de Bodinho{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">CATÁLOGO</span><h1>Serviços</h1><p>Cadastre serviços e controle quais opções aparecem no agendamento.</p></div>
+  {% if user.is_superuser %}<a class="btn btn-outline-primary" href="{% url 'service-price-management' %}">Preços por veículo</a>{% endif %}
+</div>
+<section class="panel-card account-card">
+  <div class="panel-heading"><div><span class="eyebrow">NOVO SERVIÇO</span><h2>Cadastrar no catálogo</h2></div></div>
+  <form method="post" class="employee-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="employee-form-grid">
+      <div><label class="form-label" for="{{ form.nome.id_for_label }}">{{ form.nome.label }}</label>{{ form.nome }}{{ form.nome.errors }}</div>
+      <div><label class="form-label" for="{{ form.preco.id_for_label }}">{{ form.preco.label }}</label>{{ form.preco }}{{ form.preco.errors }}</div>
+      <div class="col-span-full"><label class="form-label" for="{{ form.descricao.id_for_label }}">{{ form.descricao.label }}</label>{{ form.descricao }}{{ form.descricao.errors }}</div>
+      <div><label class="form-label" for="{{ form.duracao_minutos.id_for_label }}">{{ form.duracao_minutos.label }}</label>{{ form.duracao_minutos }}{{ form.duracao_minutos.errors }}</div>
+      <div class="form-check mt-4">{{ form.disponivel }}<label class="form-check-label" for="{{ form.disponivel.id_for_label }}">{{ form.disponivel.label }}</label></div>
+    </div>
+    <div class="employee-form-actions"><button class="btn btn-accent" type="submit">Cadastrar serviço</button></div>
+  </form>
+</section>
+<section class="panel-card mt-3">
+  <div class="panel-heading"><div><span class="eyebrow">CATÁLOGO ATIVO</span><h2>Serviços cadastrados</h2></div></div>
+  <div class="table-responsive"><table class="table dashboard-table"><thead><tr><th>SERVIÇO</th><th>PREÇO BASE</th><th>DURAÇÃO</th><th>TIPOS DE VEÍCULO</th><th>STATUS</th><th>AÇÕES</th></tr></thead><tbody>
+    {% for service in services %}
+    <tr>
+      <td><strong>{{ service.nome }}</strong><small>{{ service.descricao|default:"Sem descrição cadastrada" }}</small></td>
+      <td>R$ {{ service.preco|floatformat:2 }}</td>
+      <td>{{ service.duracao_minutos }} min</td>
+      <td>
+        {% for configuracao in service.precos_veiculo.all %}
+          <small>{{ configuracao.get_tipo_veiculo_display }}: R$ {{ configuracao.preco|floatformat:2 }} · {{ configuracao.duracao_minutos }} min {% if not configuracao.ativo %}(desativado){% endif %}</small>
+        {% empty %}
+          <small>Configure os preços por veículo</small>
+        {% endfor %}
+      </td>
+      <td>{% if service.disponivel %}<span class="status-badge status-concluido">Ativo</span>{% else %}<span class="status-badge status-cancelado">Inativo</span>{% endif %}</td>
+      <td>
+        <div class="d-flex gap-2">
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'service-edit' service.pk %}">Editar</a>
+          <form method="post" action="{% url 'service-toggle' service.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-sm {% if service.disponivel %}btn-outline-danger{% else %}btn-outline-primary{% endif %}" type="submit">{% if service.disponivel %}Desativar{% else %}Ativar{% endif %}</button>
+          </form>
+        </div>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6"><div class="empty-state"><strong>Nenhum serviço cadastrado.</strong><p>Use o formulário acima para criar o primeiro serviço.</p></div></td></tr>
+    {% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

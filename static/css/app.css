@@ -117,6 +117,7 @@ a { text-decoration: none; }
 .employee-form { padding: 1.25rem; }
 .employee-form-actions { display: flex; justify-content: flex-end; gap: .65rem; margin-top: 1rem; }
 .employee-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.employee-form-grid .col-span-full { grid-column: 1 / -1; }
 .employee-form-grid ul.errorlist { margin: .25rem 0 0; padding-left: 1.1rem; color: #b02a37; font-size: .75rem; }
 .site-chat { position: fixed; right: 1rem; bottom: 1rem; z-index: 1050; display: flex; width: min(360px, calc(100vw - 2rem)); flex-direction: column; align-items: flex-end; gap: .6rem; font-size: .82rem; }
 .site-chat-toggle { padding: .8rem 1rem; border: 0; border-radius: 30px; background: #159d88; color: #fff; font-weight: 800; box-shadow: 0 8px 24px #102e3033; }

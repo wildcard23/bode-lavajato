@@ -6,7 +6,7 @@ from .models import PrecoServico, Servico
 class PrecoServicoInline(admin.TabularInline):
     model = PrecoServico
     extra = 4
-    fields = ("tipo_veiculo", "preco")
+    fields = ("tipo_veiculo", "preco", "duracao_minutos", "ativo")
 
 
 @admin.register(Servico)

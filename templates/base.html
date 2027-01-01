@@ -26,7 +26,7 @@
         {% if user.is_superuser %}
         <a class="nav-link" href="{% url 'service-price-management' %}"><span>R$</span> Pre&#231;os por ve&#237;culo</a>
         {% endif %}
-        <a class="nav-link" href="/admin/servicos/servico/"><span>✦</span> Serviços</a>
+        <a class="nav-link" href="{% url 'service-management' %}"><span>✦</span> Serviços</a>
         <a class="nav-link" href="{% url 'whatsapp-inbox' %}"><span>◉</span> WhatsApp</a>
         <a class="nav-link" href="{% url 'team-management' %}"><span>♧</span> Funcionários</a>
         <a class="nav-link" href="{% url 'billing' %}"><span>▤</span> Faturamento</a>
