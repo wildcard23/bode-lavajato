@@ -7,6 +7,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from chatbot.models import Conversa, Mensagem
 from clientes.models import Cliente
 from servicos.models import PrecoServico, Servico
 from .availability import available_slots
@@ -193,6 +194,43 @@ class AvailabilityTests(TestCase):
         self.assertIn("Veículo: Hatch Onix", message)
         self.assertIn("Serviço: Teste de duração", message)
         self.assertIn("Data e horário:", message)
+
+    def test_successful_booking_is_added_to_the_site_inbox(self):
+        response = self.client.post(
+            reverse("booking"),
+            {
+                "nome": "Ana",
+                "telefone": "(11) 99999-2222",
+                "servico": self.service.pk,
+                "tipo_veiculo": "hatch",
+                "modelo_veiculo": "Onix",
+                "placa": "ABC1D23",
+                "data": self.day.isoformat(),
+                "horario": "08:00",
+                "forma_pagamento": "Pix",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        appointment = Agendamento.objects.get()
+        conversation = Conversa.objects.get(
+            site_token=self.client.session["site_chat_token"],
+            canal=Conversa.Canal.SITE,
+        )
+        self.assertEqual(conversation.cliente, appointment.cliente)
+        message = conversation.mensagens.get()
+        self.assertEqual(message.direcao, Mensagem.Direcao.ENTRADA)
+        self.assertIn(f"Novo agendamento pelo site #{appointment.pk}", message.conteudo)
+        self.assertIn("Veículo: Hatch Onix", message.conteudo)
+
+        site_chat = self.client.get(reverse("site-chat"))
+        self.assertIn(message.conteudo, [row["content"] for row in site_chat.json()["messages"]])
+
+        staff = get_user_model().objects.create_user(username="booking-inbox-staff", is_staff=True)
+        self.client.force_login(staff)
+        inbox = self.client.get(reverse("whatsapp-inbox-detail", args=[conversation.pk]))
+        self.assertContains(inbox, "Novo agendamento pelo site")
+        self.assertContains(inbox, "Veículo: Hatch Onix")
 
     def test_pix_key_is_not_shown_when_client_selects_card(self):
         ConfiguracaoPagamento.objects.create(pk=1, chave_pix="pix@example.com")

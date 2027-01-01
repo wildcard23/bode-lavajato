@@ -15,6 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 from clientes.models import Cliente
 from servicos.models import PrecoServico, Servico
 from chatbot.models import public_whatsapp_phone
+from chatbot.services import record_site_booking_inbox
 from relatorios.models import ConfiguracaoSite
 from .availability import available_slots
 from .forms import BookingForm
@@ -73,6 +74,7 @@ def booking(request):
                     )
                     appointment.full_clean()
                     appointment.save()
+                    record_site_booking_inbox(request, appointment)
             except ValidationError as error:
                 form.add_error(None, error)
             except IntegrityError:

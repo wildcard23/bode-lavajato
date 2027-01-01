@@ -2,7 +2,6 @@ import hashlib
 import hmac
 import json
 import logging
-import uuid
 
 from django.conf import settings
 from django.contrib import messages
@@ -14,7 +13,13 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
 
 from .models import Conversa, Mensagem
-from .services import WebhookPayloadError, WhatsAppAPIError, handle_webhook_payload, send_whatsapp_text
+from .services import (
+    WebhookPayloadError,
+    WhatsAppAPIError,
+    get_site_conversation,
+    handle_webhook_payload,
+    send_whatsapp_text,
+)
 
 logger = logging.getLogger(__name__)
 staff_required = user_passes_test(lambda user: user.is_staff)
@@ -64,33 +69,6 @@ def inbox(request, pk=None):
     return render(request, "chatbot/inbox.html", {"conversas": conversations, "selecionada": selected})
 
 
-def _site_conversation(request, create=False, name=""):
-    raw_token = request.session.get("site_chat_token")
-    try:
-        token = uuid.UUID(raw_token) if raw_token else None
-    except (ValueError, TypeError, AttributeError):
-        token = None
-
-    if token:
-        conversation = Conversa.objects.filter(site_token=token, canal=Conversa.Canal.SITE).first()
-        if conversation or not create:
-            return conversation
-    elif not create:
-        return None
-
-    token = uuid.uuid4()
-    request.session["site_chat_token"] = str(token)
-    conversation, _created = Conversa.objects.get_or_create(
-        site_token=token,
-        defaults={
-            "canal": Conversa.Canal.SITE,
-            "nome_site": name,
-            "bot_ativo": False,
-        },
-    )
-    return conversation
-
-
 def _site_chat_messages(conversation):
     return [
         {
@@ -105,7 +83,7 @@ def _site_chat_messages(conversation):
 
 @require_http_methods(["GET", "POST"])
 def site_chat(request):
-    conversation = _site_conversation(request)
+    conversation = get_site_conversation(request)
     if request.method == "GET":
         return JsonResponse(
             {
@@ -123,7 +101,7 @@ def site_chat(request):
         return JsonResponse({"error": "Informe seu nome para iniciar a conversa."}, status=400)
 
     if conversation is None:
-        conversation = _site_conversation(request, create=True, name=name)
+        conversation = get_site_conversation(request, create=True, name=name)
     Mensagem.objects.create(
         conversa=conversation,
         direcao=Mensagem.Direcao.ENTRADA,

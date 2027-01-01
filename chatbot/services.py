@@ -4,6 +4,7 @@ import re
 import smtplib
 import urllib.error
 import urllib.request
+import uuid
 from datetime import datetime, time, timedelta
 
 from django.conf import settings
@@ -20,6 +21,72 @@ from servicos.models import PrecoServico, Servico, TipoVeiculo
 from .models import Conversa, Mensagem
 
 logger = logging.getLogger(__name__)
+
+
+def get_site_conversation(request, create=False, name="", customer=None):
+    raw_token = request.session.get("site_chat_token")
+    try:
+        token = uuid.UUID(raw_token) if raw_token else None
+    except (ValueError, TypeError, AttributeError):
+        token = None
+
+    if token:
+        conversation = Conversa.objects.filter(site_token=token, canal=Conversa.Canal.SITE).first()
+        if conversation or not create:
+            return conversation
+    elif not create:
+        return None
+
+    token = uuid.uuid4()
+    request.session["site_chat_token"] = str(token)
+    conversation, _created = Conversa.objects.get_or_create(
+        site_token=token,
+        defaults={
+            "canal": Conversa.Canal.SITE,
+            "nome_site": name,
+            "cliente": customer,
+            "bot_ativo": False,
+        },
+    )
+    return conversation
+
+
+def record_site_booking_inbox(request, appointment):
+    conversation = get_site_conversation(
+        request,
+        create=True,
+        name=appointment.cliente.nome,
+        customer=appointment.cliente,
+    )
+    updates = []
+    if not conversation.cliente_id:
+        conversation.cliente = appointment.cliente
+        updates.append("cliente")
+    if not conversation.nome_site:
+        conversation.nome_site = appointment.cliente.nome
+        updates.append("nome_site")
+    if updates:
+        conversation.save(update_fields=[*updates, "atualizada_em"])
+
+    vehicle = f"{appointment.get_tipo_veiculo_display()} {appointment.modelo_veiculo}".strip()
+    content = (
+        f"Novo agendamento pelo site #{appointment.pk}\n"
+        f"Cliente: {appointment.cliente.nome}\n"
+        f"WhatsApp: {appointment.cliente.telefone}\n"
+        f"Veículo: {vehicle}\n"
+        f"Serviço: {appointment.servico.nome}\n"
+        f"Data e horário: {appointment.inicio:%d/%m/%Y às %H:%M}\n"
+        f"Valor previsto: R$ {appointment.preco_cobrado:.2f}\n"
+        f"Status: {appointment.get_status_display()}."
+    )
+    Mensagem.objects.create(
+        conversa=conversation,
+        direcao=Mensagem.Direcao.ENTRADA,
+        conteudo=content,
+    )
+    conversation.save(update_fields=["atualizada_em"])
+    return conversation
+
 
 MENU = (
     "Olá! Seja bem-vindo ao Lava-Jato do Bodinho! 🚗💦\n\n"
