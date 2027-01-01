@@ -3,7 +3,8 @@ from django.contrib.auth import get_user_model, views as auth_views
 from django.contrib.auth.decorators import user_passes_test
 from django.db import transaction
 from django.http import HttpResponseForbidden
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from chatbot.models import ConfiguracaoWhatsApp, public_whatsapp_phone
 from .models import Funcionario
@@ -73,8 +74,38 @@ def team_management(request):
             "funcionarios": employees,
             "form": form,
             "can_create": request.user.is_superuser,
+            "can_manage": request.user.is_superuser,
         },
     )
+
+
+@user_passes_test(lambda user: user.is_staff)
+@require_POST
+def team_member_delete(request, pk):
+    if not request.user.is_superuser:
+        return HttpResponseForbidden()
+    employee = get_object_or_404(
+        Funcionario.objects.select_related("usuario"),
+        usuario_id=pk,
+    )
+    user = employee.usuario
+    if user.pk == request.user.pk:
+        messages.error(request, "Você não pode excluir sua própria conta.")
+        return redirect("team-management")
+    username = user.get_username()
+    with transaction.atomic():
+        if user.is_superuser:
+            superuser_ids = list(
+                get_user_model().objects.select_for_update()
+                .filter(is_superuser=True)
+                .values_list("pk", flat=True)
+            )
+            if len(superuser_ids) <= 1:
+                messages.error(request, "Não é possível excluir o último administrador.")
+                return redirect("team-management")
+        user.delete()
+    messages.success(request, f"A conta de {username} foi excluída.")
+    return redirect("team-management")
 
 
 def team_member_create(request):

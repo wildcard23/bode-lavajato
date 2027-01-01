@@ -124,3 +124,56 @@ class TeamManagementTests(TestCase):
         profile = Funcionario.objects.get(usuario=created_user)
         self.assertEqual(profile.cargo, "Atendimento")
         self.assertEqual(profile.telefone, "(11) 99999-1212")
+
+    def test_superuser_can_delete_an_employee_account(self):
+        owner = get_user_model().objects.create_superuser(
+            username="owner",
+            email="owner@example.com",
+            password="owner-test-password",
+        )
+        employee = get_user_model().objects.create_user(
+            username="employee",
+            password="employee-test-password",
+            is_staff=True,
+        )
+        profile = Funcionario.objects.create(usuario=employee)
+        self.client.force_login(owner)
+
+        response = self.client.post(reverse("team-member-delete", args=[employee.pk]))
+
+        self.assertRedirects(response, reverse("team-management"))
+        self.assertFalse(get_user_model().objects.filter(pk=employee.pk).exists())
+        self.assertFalse(Funcionario.objects.filter(pk=profile.pk).exists())
+
+    def test_regular_staff_cannot_delete_employee_accounts(self):
+        staff = get_user_model().objects.create_user(
+            username="team-reader",
+            password="test-password",
+            is_staff=True,
+        )
+        employee = get_user_model().objects.create_user(
+            username="employee",
+            password="employee-test-password",
+            is_staff=True,
+        )
+        Funcionario.objects.create(usuario=employee)
+        self.client.force_login(staff)
+
+        response = self.client.post(reverse("team-member-delete", args=[employee.pk]))
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(get_user_model().objects.filter(pk=employee.pk).exists())
+
+    def test_superuser_cannot_delete_own_account(self):
+        owner = get_user_model().objects.create_superuser(
+            username="owner",
+            email="owner@example.com",
+            password="owner-test-password",
+        )
+        Funcionario.objects.create(usuario=owner)
+        self.client.force_login(owner)
+
+        response = self.client.post(reverse("team-member-delete", args=[owner.pk]))
+
+        self.assertRedirects(response, reverse("team-management"))
+        self.assertTrue(get_user_model().objects.filter(pk=owner.pk).exists())
